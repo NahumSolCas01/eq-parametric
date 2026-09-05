@@ -1,0 +1,16 @@
+# Local development files
+.env
+.env.*
+*.log
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Local audio exports and temporary files
+*.wav
+*.mp3
+*.ogg
+*.m4a
+*.tmp
