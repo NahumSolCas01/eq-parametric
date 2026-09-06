@@ -1,0 +1,1 @@
+- Configurar la interfaz de usuario para celulares y tabletas.
