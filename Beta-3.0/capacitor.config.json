@@ -1,0 +1,8 @@
+{
+  "appId": "com.tunombre.parametriceq",
+  "appName": "Parametric EQ 3",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

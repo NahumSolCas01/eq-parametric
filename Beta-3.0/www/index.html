@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Parametric EQ Beta 3.0</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Beta 3.0 | Audio processor</p>
+          <h1>Parametric EQ 10 Band</h1>
+        </div>
+
+        <div class="toolbar">
+          <nav class="view-nav" aria-label="Application views">
+            <button id="eqViewButton" class="view-button active" type="button">EQ</button>
+            <button id="libraryViewButton" class="view-button" type="button">Library</button>
+          </nav>
+
+          <label class="preset-wrap" for="themeSelect">
+            <span>Skin</span>
+            <select id="themeSelect">
+              <option value="default">Default</option>
+              <option value="metallic">Metallic</option>
+              <option value="analog">Analog</option>
+              <option value="leather">Leather & Wood</option>
+            </select>
+          </label>
+
+          <label class="preset-wrap" for="presetSelect">
+            <span>Preset</span>
+            <select id="presetSelect">
+              <option value="flat">Flat</option>
+              <option value="bass">Bass boost</option>
+              <option value="vocal">Vocal</option>
+              <option value="rock">Rock</option>
+              <option value="jazz">Jazz</option>
+              <option value="podcast">Podcast</option>
+              <option value="mastering">Mastering</option>
+              <option value="custom">Custom (unsaved)</option>
+            </select>
+          </label>
+
+          <div class="preset-actions">
+            <button id="savePresetButton" class="ghost-btn" type="button">Save custom</button>
+            <input id="customPresetName" class="custom-preset-name" type="text" maxlength="40" placeholder="Preset name" aria-label="Custom preset name" hidden />
+            <button id="confirmSavePresetButton" class="primary-btn" type="button" hidden>Save</button>
+            <button id="cancelSavePresetButton" class="ghost-btn" type="button" aria-label="Cancel saving preset" hidden>Cancel</button>
+            <button id="deletePresetButton" class="ghost-btn" type="button" aria-label="Delete selected custom preset" title="Delete custom preset" hidden>Delete</button>
+          </div>
+
+          <button id="resetButton" class="ghost-btn" type="button">Reset</button>
+          <button id="bypassToggle" class="secondary-btn" type="button">Bypass: Off</button>
+        </div>
+      </header>
+
+      <section class="transport-panel">
+        <button id="playButton" type="button" class="primary-btn">Play</button>
+        <button id="stopButton" type="button" class="ghost-btn">Stop</button>
+        <button id="demoButton" type="button" class="ghost-btn">Demo tone</button>
+      </section>
+
+      <div class="master-strip">
+        <div class="master-header">
+          <span>Master</span>
+          <strong id="masterValue">0.0 dB</strong>
+        </div>
+        <input id="masterGain" type="range" min="-24" max="12" step="0.1" value="0" />
+      </div>
+
+      <div class="meter-panel">
+        <div class="meter-group">
+          <span class="meter-label">Pre</span>
+          <div class="meter-leds" id="preMeterLeds"></div>
+        </div>
+        <div class="meter-group">
+          <span class="meter-label">Post</span>
+          <div class="meter-leds" id="postMeterLeds"></div>
+        </div>
+      </div>
+
+      <div class="now-playing" aria-live="polite">
+        <div class="now-playing-copy">
+          <span class="section-kicker">Now playing</span>
+          <strong id="nowPlayingTitle">Nothing selected</strong>
+          <span id="nowPlayingPath">Choose a track from your library</span>
+        </div>
+        <div class="track-navigation" aria-label="Track navigation">
+          <button id="previousTrackButton" class="icon-button" type="button" aria-label="Previous track" title="Previous track">&#8592;</button>
+          <span id="previousTrackName" class="neighbor-track">No previous track</span>
+          <span class="track-divider">|</span>
+          <span id="nextTrackName" class="neighbor-track">No next track</span>
+          <button id="nextTrackButton" class="icon-button" type="button" aria-label="Next track" title="Next track">&#8594;</button>
+        </div>
+      </div>
+
+      <audio id="audioPlayer" controls></audio>
+
+      <section class="library-panel" aria-labelledby="libraryTitle">
+        <div class="library-header">
+          <div>
+            <span class="section-kicker">Local library</span>
+            <h2 id="libraryTitle">Music database</h2>
+          </div>
+          <div class="library-stats">
+            <span id="libraryCount">0 tracks</span>
+            <span id="historyCount">0 played</span>
+          </div>
+        </div>
+        <p id="libraryStatus" class="library-status">Load a song, folder, or playlist to start building your local library.</p>
+        <div class="library-tools">
+          <label class="file-input-btn" for="audioFile">
+            <input id="audioFile" type="file" accept="audio/*,.mp4,.wav,.aif,.aiff,.aifc,.pcm,.flac,.alac,.aac,.ogg" multiple />
+            <span>Choose audio</span>
+          </label>
+
+          <label class="file-input-btn library-input-btn" for="zipInput">
+            <input id="zipInput" type="file" accept=".zip,application/zip" multiple />
+            <span>Load ZIP</span>
+          </label>
+
+          <label class="file-input-btn library-input-btn" for="folderInput">
+            <input id="folderInput" type="file" accept="audio/*,.mp4,.wav,.aif,.aiff,.aifc,.pcm,.flac,.alac,.aac,.ogg" webkitdirectory directory multiple />
+            <span>Load folder</span>
+          </label>
+
+          <label class="file-input-btn library-input-btn" for="playlistInput">
+            <input id="playlistInput" type="file" accept=".m3u,.m3u8,text/plain" multiple />
+            <span>Load playlist</span>
+          </label>
+
+          <label class="pcm-setting" for="pcmSampleRate">
+            <span>Raw PCM rate</span>
+            <select id="pcmSampleRate">
+              <option value="44100">44.1 kHz</option>
+              <option value="48000">48 kHz</option>
+              <option value="96000">96 kHz</option>
+            </select>
+          </label>
+          <label class="pcm-setting" for="pcmChannels">
+            <span>Channels</span>
+            <select id="pcmChannels">
+              <option value="1">Mono</option>
+              <option value="2" selected>Stereo</option>
+            </select>
+          </label>
+          <label class="pcm-setting" for="pcmEncoding">
+            <span>PCM encoding</span>
+            <select id="pcmEncoding">
+              <option value="s16le">16-bit little-endian</option>
+              <option value="s16be">16-bit big-endian</option>
+              <option value="s24le">24-bit little-endian</option>
+              <option value="s24be">24-bit big-endian</option>
+              <option value="s32le">32-bit little-endian</option>
+              <option value="f32le">32-bit float little-endian</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="playlist-builder">
+          <div class="playlist-builder-header">
+            <div>
+              <span class="section-kicker">Playlist builder</span>
+              <h3>Create a playlist</h3>
+            </div>
+            <button id="playlistModeButton" class="ghost-btn" type="button">Create a Playlist</button>
+          </div>
+          <div id="playlistCreationForm" class="playlist-creation-form" hidden>
+            <div class="playlist-create-row">
+              <input id="playlistNameInput" class="playlist-name-input" type="text" placeholder="Playlist name" maxlength="80" />
+              <button id="createPlaylistButton" class="primary-btn" type="button">Create from selected</button>
+              <button id="cancelPlaylistButton" class="ghost-btn" type="button">Cancel</button>
+              <span id="selectedTrackCount" class="selected-track-count">0 selected</span>
+            </div>
+          </div>
+          <div id="playlistList" class="playlist-list" aria-label="Saved playlists"></div>
+        </div>
+
+        <div id="libraryFolders" class="library-folders" aria-label="Loaded folders"></div>
+        <div class="library-table-wrap">
+          <table class="library-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th class="playlist-selection-column">Select</th>
+                <th>Artist</th>
+                <th>Album / Folder</th>
+                <th>Song</th>
+                <th>File</th>
+                <th>Played</th>
+                <th>Play</th>
+              </tr>
+            </thead>
+            <tbody id="libraryBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="eq-grid" id="eqGrid" aria-label="Equalizer bands"></section>
+
+      <section class="visualizer-panel">
+        <div class="visualizer-header">
+          <span>Analyzer</span>
+          <div style="display: flex; gap: 12px; align-items: center;">
+            <span class="visualizer-badges">
+              <span class="badge badge-low">Low</span>
+              <span class="badge badge-mid">Mid</span>
+              <span class="badge badge-high">High</span>
+            </span>
+            <button id="peakHoldToggle" class="ghost-btn" style="font-size: 0.75rem; padding: 6px 10px;">Peak Hold: Off</button>
+            <div style="display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 0.72rem;">
+              <span>LUFS:</span>
+              <strong id="lufsValue" style="color: var(--cyan); min-width: 50px;">-∞</strong>
+            </div>
+          </div>
+        </div>
+        <div class="visualizer-stage">
+          <div class="visualizer-y-axis" aria-label="Gain in decibels">
+            <span id="visualizerYTop">+12 dB</span>
+            <span id="visualizerYUpper">+6 dB</span>
+            <span id="visualizerYZero">0 dB</span>
+            <span id="visualizerYLower">-6 dB</span>
+            <span id="visualizerYBottom">-12 dB</span>
+          </div>
+          <canvas id="visualizer" width="1100" height="220"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <script src="./vendor/jszip.min.js"></script>
+    <script id="ffmpegScript" src="./vendor/ffmpeg.js" data-vendor-base="./vendor/"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

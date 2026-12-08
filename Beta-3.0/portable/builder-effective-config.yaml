@@ -1,0 +1,21 @@
+directories:
+  output: portable
+  buildResources: build
+appId: com.tunombre.parametriceq
+productName: Parametric EQ
+files:
+  - filter:
+      - app.js
+      - index.html
+      - style.css
+      - www/vendor/**/*
+      - vendor/**/*
+      - electron/**/*
+win:
+  target:
+    - nsis
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+electronVersion: 35.7.5
