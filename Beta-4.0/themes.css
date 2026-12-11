@@ -1,0 +1,1170 @@
+/* ==========================================================================
+   Parametric EQ Beta 4.0 - Skins
+   Loaded after style.css. Each skin is scoped to a class on <html>:
+     .theme-metallic  -> synthesizer / digital keyboard
+     .theme-analog    -> 1950s-60s wooden record player
+     .theme-leather   -> tooled leather with stitching and tufting
+   Textures are inline SVG noise, so everything works offline.
+   ========================================================================== */
+
+
+/* ==========================================================================
+   METALLIC -> SYNTHESIZER
+   Black chassis, brushed-aluminium faceplate, LCD readouts, rubber buttons,
+   fader caps and a keybed along the bottom.
+   ========================================================================== */
+
+:root.theme-metallic {
+  --bg: #0b0c0e;
+  --bg-2: #16181b;
+  --panel: #1d1f23;
+  --panel-strong: #141518;
+  --panel-soft: #2a2d32;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #e9ecef;
+  --muted: #9298a1;
+  --cyan: #ff7a1a;
+  --blue: #ff7a1a;
+  --purple: #c9ced6;
+  --green: #b8ff5c;
+  --orange: #ff7a1a;
+  --danger: #ff4d4d;
+  --shadow: rgba(0, 0, 0, 0.8);
+  --lcd-bg: #10170c;
+  --lcd-text: #b8ff5c;
+  --lcd-glow: rgba(184, 255, 92, 0.55);
+  --synth-font: "Bahnschrift", "DIN Alternate", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --lcd-font: "Consolas", "Lucida Console", "Courier New", monospace;
+  --viz-bg: #0e150b;
+  --viz-grid: rgba(184, 255, 92, 0.08);
+  --viz-bars: rgba(184, 255, 92, 0.16);
+  --viz-curve: #b8ff5c;
+  --viz-glow: rgba(184, 255, 92, 0.7);
+  --viz-zero: rgba(184, 255, 92, 0.3);
+  --viz-peak: rgba(255, 122, 26, 0.8);
+}
+
+:root.theme-metallic body {
+  font-family: var(--synth-font);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 4px),
+    radial-gradient(circle at top, rgba(255, 122, 26, 0.08), transparent 45%),
+    linear-gradient(180deg, #131417 0%, #08090a 100%);
+}
+
+/* Chassis: brushed metal with four corner screws and a keybed below. */
+:root.theme-metallic .app-shell {
+  padding-bottom: 88px;
+  border-radius: 8px;
+  border: 1px solid #000;
+  background:
+    radial-gradient(circle at 14px 14px, #c9ced6 0 2px, #5c6168 2.5px 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 14px) 14px, #c9ced6 0 2px, #5c6168 2.5px 4px, transparent 4.5px),
+    radial-gradient(circle at 14px calc(100% - 14px), #c9ced6 0 2px, #5c6168 2.5px 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), #c9ced6 0 2px, #5c6168 2.5px 4px, transparent 4.5px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgba(58, 62, 68, var(--shell-a)) 0, rgba(30, 32, 36, var(--shell-a)) 120px, rgba(20, 21, 24, var(--shell-a)) 100%);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.9);
+}
+
+:root.theme-metallic .app-shell::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 16px;
+  height: 56px;
+  border-radius: 0 0 6px 6px;
+  border: 1px solid #000;
+  border-top: 4px solid #0a0a0a;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent 8px),
+    linear-gradient(90deg,
+      transparent 0 17px, #121212 17px 31px,
+      transparent 31px 41px, #121212 41px 55px,
+      transparent 55px 89px, #121212 89px 103px,
+      transparent 103px 113px, #121212 113px 127px,
+      transparent 127px 137px, #121212 137px 151px,
+      transparent 151px) 0 0 / 168px 60% repeat-x,
+    linear-gradient(180deg, transparent 70%, rgba(0, 0, 0, 0.14)),
+    repeating-linear-gradient(90deg, #f4f4f1 0 23px, #8e8e8a 23px 24px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+:root.theme-metallic h1,
+:root.theme-metallic h2,
+:root.theme-metallic h3 {
+  font-family: var(--synth-font);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+:root.theme-metallic h1 {
+  color: #f2f3f5;
+  font-size: clamp(1.4rem, 2vw, 2.1rem);
+}
+
+:root.theme-metallic .eyebrow,
+:root.theme-metallic .section-kicker {
+  color: var(--orange);
+  letter-spacing: 0.3em;
+}
+
+/* Rubber buttons */
+:root.theme-metallic button,
+:root.theme-metallic .file-input-btn {
+  border-radius: 4px;
+  border: 1px solid #050505;
+  background: linear-gradient(180deg, #3b3e44, #26282c);
+  color: #e9ecef;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+  box-shadow: 0 3px 0 #050505, inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+:root.theme-metallic button:hover,
+:root.theme-metallic .file-input-btn:hover {
+  transform: none;
+  filter: brightness(1.15);
+  border-color: #050505;
+  box-shadow: 0 3px 0 #050505, inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+:root.theme-metallic button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #050505, inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+:root.theme-metallic .primary-btn {
+  background: linear-gradient(180deg, #ff9445, #e8620c);
+  color: #1a0b02;
+  font-weight: 800;
+}
+
+:root.theme-metallic .secondary-btn {
+  background: linear-gradient(180deg, #4a4e55, #303338);
+}
+
+/* LED-segmented view selector */
+:root.theme-metallic .view-nav {
+  border-radius: 4px;
+  border-color: #000;
+  background: #0d0e10;
+}
+
+:root.theme-metallic .view-button {
+  box-shadow: none;
+  background: transparent;
+  color: var(--muted);
+}
+
+:root.theme-metallic .view-button.active {
+  background: linear-gradient(180deg, #3b3e44, #26282c);
+  color: var(--orange);
+  text-shadow: 0 0 8px rgba(255, 122, 26, 0.7);
+}
+
+:root.theme-metallic .preset-wrap {
+  border-radius: 4px;
+  border-color: #000;
+  background: #17181b;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.72rem;
+}
+
+/* Selects look like small LCD windows */
+:root.theme-metallic select,
+:root.theme-metallic .pcm-setting select {
+  border-radius: 3px;
+  border: 1px solid #000;
+  background: var(--lcd-bg);
+  color: var(--lcd-text);
+  font-family: var(--lcd-font);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+:root.theme-metallic option {
+  background: #10170c;
+  color: #b8ff5c;
+}
+
+:root.theme-metallic input[type="text"] {
+  border-radius: 3px;
+  border-color: #000;
+  background: var(--lcd-bg);
+  color: var(--lcd-text);
+  font-family: var(--lcd-font);
+}
+
+/* Modules */
+:root.theme-metallic .master-strip,
+:root.theme-metallic .player-bar,
+:root.theme-metallic .meter-group,
+:root.theme-metallic .visualizer-panel,
+:root.theme-metallic .library-panel,
+:root.theme-metallic .settings-panel,
+:root.theme-metallic .settings-card,
+:root.theme-metallic .playlist-builder,
+:root.theme-metallic .pcm-setting {
+  border-radius: 6px;
+  border: 1px solid #000;
+  background: linear-gradient(180deg, #24262a, #18191c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+:root.theme-metallic #masterValue,
+:root.theme-metallic .band-value {
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: var(--lcd-bg);
+  color: var(--lcd-text);
+  font-family: var(--lcd-font);
+  text-shadow: 0 0 6px var(--lcd-glow);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+}
+
+/* "Now playing" becomes the synth's main LCD */
+:root.theme-metallic .now-playing {
+  border-radius: 6px;
+  border: 2px solid #000;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #172210, #0e150b);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+:root.theme-metallic .now-playing-copy strong,
+:root.theme-metallic .now-playing-copy span,
+:root.theme-metallic .neighbor-track {
+  font-family: var(--lcd-font);
+  color: var(--lcd-text);
+  text-shadow: 0 0 6px var(--lcd-glow);
+}
+
+:root.theme-metallic .now-playing-copy > span:last-child,
+:root.theme-metallic .neighbor-track {
+  opacity: 0.7;
+}
+
+:root.theme-metallic .meter-leds {
+  border-radius: 3px;
+  border-color: #000;
+  background: #050505;
+}
+
+:root.theme-metallic .led {
+  border-radius: 1px;
+}
+
+/* Band modules: orange stripe on top, like synth sections */
+:root.theme-metallic .band-card {
+  border-radius: 6px;
+  border: 1px solid #000;
+  border-top: 3px solid var(--orange);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #2b2e33, #1a1b1e);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 16px rgba(0, 0, 0, 0.55);
+}
+
+:root.theme-metallic .band-name {
+  font-family: var(--synth-font);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Power toggle with an LED */
+:root.theme-metallic .band-power-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  color: #e9ecef;
+}
+
+:root.theme-metallic .band-power-toggle::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff3b30;
+  box-shadow: 0 0 6px #ff3b30, 0 0 2px #ff3b30;
+}
+
+:root.theme-metallic .band-disabled .band-power-toggle::before {
+  background: #3a1210;
+  box-shadow: none;
+}
+
+:root.theme-metallic .band-meter {
+  border-radius: 2px;
+  border-color: #000;
+  background: #050505;
+}
+
+:root.theme-metallic .band-meter-fill {
+  background: repeating-linear-gradient(90deg, #b8ff5c 0 5px, transparent 5px 7px);
+}
+
+/* Fader slot + fader cap */
+:root.theme-metallic input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 1px;
+  border: 1px solid #000;
+  background: #050505;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+:root.theme-metallic input[type="range"]::-webkit-slider-thumb {
+  width: 14px;
+  height: 26px;
+  margin-top: -10px;
+  border-radius: 2px;
+  border: 1px solid #000;
+  background:
+    linear-gradient(90deg, transparent 6px, #f4f4f1 6px 8px, transparent 8px),
+    linear-gradient(180deg, #5b6068, #2c2f34 45%, #44484e 55%, #22252a);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
+}
+
+:root.theme-metallic input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 26px;
+  border-radius: 2px;
+  border: 1px solid #000;
+  background: linear-gradient(180deg, #5b6068, #2c2f34 45%, #44484e 55%, #22252a);
+}
+
+:root.theme-metallic #visualizer {
+  border-radius: 4px;
+  border: 2px solid #000;
+  background: #0e150b;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9);
+}
+
+:root.theme-metallic .visualizer-y-axis,
+:root.theme-metallic #lufsValue {
+  font-family: var(--lcd-font);
+}
+
+:root.theme-metallic .sequence-card {
+  border-radius: 4px;
+  border-color: #000;
+  background: linear-gradient(180deg, #2b2e33, #1a1b1e);
+}
+
+:root.theme-metallic .library-table th {
+  background: #0d0e10;
+}
+
+
+/* ==========================================================================
+   ANALOG -> 1950s-60s RECORD PLAYER
+   Walnut cabinet, ivory control plates, brass trim, amber dial glass,
+   bakelite knobs, pilot lamps and a turntable that spins while playing.
+   ========================================================================== */
+
+:root.theme-analog {
+  --bg: #2a1a0f;
+  --bg-2: #3b2615;
+  --panel: #f3e8cf;
+  --panel-strong: #eadcbc;
+  --panel-soft: #fbf4e2;
+  --border: rgba(92, 60, 30, 0.35);
+  --text: #2e1d10;
+  --muted: #7a5b3a;
+  --cyan: #2f7f7a;
+  --blue: #c8553d;
+  --purple: #8a5a2b;
+  --green: #2f7f7a;
+  --orange: #e0a030;
+  --danger: #b8402c;
+  --shadow: rgba(20, 10, 4, 0.5);
+  --brass: #c9a24a;
+  --brass-dark: #8c6a24;
+  --dial-bg: #2a1708;
+  --dial-text: #ffc861;
+  --dial-glow: rgba(255, 180, 70, 0.6);
+  --retro-serif: Georgia, "Times New Roman", serif;
+  --viz-bg: #241406;
+  --viz-grid: rgba(255, 200, 97, 0.1);
+  --viz-bars: rgba(255, 190, 90, 0.16);
+  --viz-curve: #ffc861;
+  --viz-glow: rgba(255, 180, 70, 0.75);
+  --viz-zero: rgba(255, 200, 97, 0.3);
+  --viz-peak: rgba(200, 85, 61, 0.85);
+  /* Horizontal wood grain (dark streaks over a transparent background). */
+  --wood-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.0025 0.07' numOctaves='4' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.06 0 0 0 0 0.02 3.2 0 0 0 -1.25'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  --wood-fine: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='200'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.01 0.6' numOctaves='2' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.05 0 0 0 0 0.02 1.6 0 0 0 -0.6'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+}
+
+:root.theme-analog body {
+  background:
+    var(--wood-fine),
+    var(--wood-grain),
+    linear-gradient(180deg, #4a2c17, #2a1709);
+  background-size: 400px 200px, 900px 300px, auto;
+}
+
+/* Walnut cabinet */
+:root.theme-analog .app-shell {
+  border-radius: 22px;
+  border: 1px solid #1c0f06;
+  background:
+    var(--wood-fine),
+    var(--wood-grain),
+    linear-gradient(180deg, rgba(122, 74, 40, var(--shell-a)), rgba(92, 54, 28, var(--shell-a)) 50%, rgba(74, 42, 21, var(--shell-a)));
+  background-size: 400px 200px, 900px 300px, auto;
+  box-shadow:
+    0 30px 70px rgba(10, 5, 2, 0.75),
+    inset 0 2px 0 rgba(255, 220, 170, 0.25),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 6px rgba(40, 22, 10, 0.35);
+}
+
+/* Brass nameplate header */
+:root.theme-analog .topbar {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--brass-dark);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 40%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #e6c878, #b88f38);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* Spinning record next to the title */
+:root.theme-analog .topbar::before {
+  content: "";
+  flex: 0 0 58px;
+  height: 58px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #e9e0cc 0 2px, #c8553d 2.5px 12px, transparent 12.5px),
+    repeating-radial-gradient(circle, #141414 0 1px, #222 1.5px 2.5px),
+    #111;
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 2px #0a0a0a,
+    inset 10px -10px 16px rgba(255, 255, 255, 0.08);
+}
+
+body.is-playing .topbar::before {
+  animation: record-spin 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.is-playing .topbar::before {
+    animation: none;
+  }
+}
+
+:root.theme-analog .topbar > div:first-of-type {
+  flex: 1;
+}
+
+:root.theme-analog h1 {
+  font-family: var(--retro-serif);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #3a2208;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.7);
+}
+
+:root.theme-analog h2,
+:root.theme-analog h3 {
+  font-family: var(--retro-serif);
+  font-style: italic;
+}
+
+:root.theme-analog .eyebrow {
+  color: #5a3a10;
+  font-family: var(--retro-serif);
+  letter-spacing: 0.3em;
+}
+
+:root.theme-analog .section-kicker {
+  color: var(--cyan);
+  font-family: var(--retro-serif);
+}
+
+/* Ivory push-buttons */
+:root.theme-analog button,
+:root.theme-analog .file-input-btn {
+  border-radius: 8px;
+  border: 1px solid #8a6a40;
+  background: linear-gradient(180deg, #fffaf0, #e8d8b2);
+  color: #3a2410;
+  font-family: var(--retro-serif);
+  box-shadow: 0 3px 0 #7a5a33, inset 0 1px 0 #fff;
+}
+
+:root.theme-analog button:hover,
+:root.theme-analog .file-input-btn:hover {
+  transform: none;
+  filter: brightness(1.04);
+  border-color: #8a6a40;
+  box-shadow: 0 3px 0 #7a5a33, inset 0 1px 0 #fff;
+}
+
+:root.theme-analog button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #7a5a33, inset 0 1px 0 #fff;
+}
+
+:root.theme-analog .primary-btn {
+  border-color: #7c2a1a;
+  background: linear-gradient(180deg, #e0735a, #b8442c);
+  color: #fff6e6;
+  box-shadow: 0 3px 0 #6e2414, inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+:root.theme-analog .secondary-btn {
+  border-color: #1f5a56;
+  background: linear-gradient(180deg, #5fb0a9, #2f7f7a);
+  color: #f6fff9;
+  box-shadow: 0 3px 0 #1b4f4b, inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+:root.theme-analog .view-nav {
+  border-color: #8a6a40;
+  background: rgba(58, 34, 8, 0.25);
+}
+
+:root.theme-analog .view-button {
+  box-shadow: none;
+  background: transparent;
+  border: 0;
+  color: #4a2e12;
+}
+
+:root.theme-analog .view-button.active {
+  background: #2f7f7a;
+  color: #fffaf0;
+}
+
+:root.theme-analog .preset-wrap {
+  border-color: #8a6a40;
+  background: rgba(255, 248, 230, 0.6);
+  color: #4a2e12;
+  font-family: var(--retro-serif);
+}
+
+:root.theme-analog select,
+:root.theme-analog .pcm-setting select,
+:root.theme-analog input[type="text"] {
+  border-color: #8a6a40;
+  background: #fffaf0;
+  color: #3a2410;
+}
+
+:root.theme-analog option {
+  background: #fffaf0;
+  color: #3a2410;
+}
+
+/* Ivory control plates with a brass rim */
+:root.theme-analog .master-strip,
+:root.theme-analog .player-bar,
+:root.theme-analog .meter-group,
+:root.theme-analog .now-playing,
+:root.theme-analog .visualizer-panel,
+:root.theme-analog .library-panel,
+:root.theme-analog .settings-panel,
+:root.theme-analog .settings-card,
+:root.theme-analog .playlist-builder,
+:root.theme-analog .pcm-setting,
+:root.theme-analog .sequence-card {
+  border: 1px solid var(--brass-dark);
+  background:
+    radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.5), transparent 60%),
+    linear-gradient(180deg, #f8efd9, #e9dab6);
+  box-shadow:
+    0 0 0 3px rgba(201, 162, 74, 0.55),
+    0 6px 14px rgba(20, 10, 4, 0.45),
+    inset 0 1px 0 #fff;
+}
+
+:root.theme-analog .settings-card,
+:root.theme-analog .playlist-builder,
+:root.theme-analog .pcm-setting,
+:root.theme-analog .sequence-card {
+  box-shadow: 0 2px 6px rgba(20, 10, 4, 0.2), inset 0 1px 0 #fff;
+}
+
+/* Amber dial glass */
+:root.theme-analog #masterValue,
+:root.theme-analog .band-value {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: radial-gradient(ellipse at 50% 30%, #4a2a0c, var(--dial-bg));
+  color: var(--dial-text);
+  font-family: var(--retro-serif);
+  text-shadow: 0 0 8px var(--dial-glow);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8), 0 0 0 2px var(--brass);
+}
+
+:root.theme-analog .meter-leds {
+  border-color: var(--brass-dark);
+  background: #241406;
+}
+
+:root.theme-analog .led {
+  border-radius: 50%;
+}
+
+/* Band cards: ivory plate, brass bezel */
+:root.theme-analog .band-card {
+  border-radius: 16px;
+  border: 1px solid var(--brass-dark);
+  background:
+    radial-gradient(circle at 30% 0%, rgba(255, 255, 255, 0.55), transparent 55%),
+    linear-gradient(180deg, #faf2dd, #e6d5ae);
+  box-shadow:
+    0 0 0 4px var(--brass),
+    0 0 0 5px var(--brass-dark),
+    0 10px 18px rgba(20, 10, 4, 0.5),
+    inset 0 1px 0 #fff;
+}
+
+:root.theme-analog .band-name {
+  font-family: var(--retro-serif);
+  font-style: italic;
+  color: #3a2208;
+}
+
+/* Pilot lamp */
+:root.theme-analog .band-power-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+}
+
+:root.theme-analog .band-power-toggle::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffd2b0, #e0452a 60%);
+  box-shadow: 0 0 8px rgba(224, 69, 42, 0.9), 0 0 0 1px #6e2414;
+}
+
+:root.theme-analog .band-disabled .band-power-toggle::before {
+  background: radial-gradient(circle at 35% 35%, #8a5a4a, #3a1a12 60%);
+  box-shadow: 0 0 0 1px #3a1a12;
+}
+
+:root.theme-analog .band-meter {
+  border-color: var(--brass-dark);
+  background: #241406;
+}
+
+:root.theme-analog .band-meter-fill {
+  background: linear-gradient(90deg, #ffb347, #ffd27a);
+  box-shadow: 0 0 6px rgba(255, 180, 70, 0.8);
+}
+
+/* Brass slot + bakelite knob */
+:root.theme-analog input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  border: 1px solid var(--brass-dark);
+  background: linear-gradient(180deg, #8c6a24, #e6c878);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+:root.theme-analog input[type="range"]::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  margin-top: -10px;
+  border-radius: 50%;
+  border: 2px solid #d9d9d9;
+  background:
+    repeating-conic-gradient(rgba(0, 0, 0, 0.18) 0 6deg, transparent 6deg 18deg),
+    radial-gradient(circle at 35% 30%, #a0603a, #5a2c12 70%);
+  box-shadow: 0 0 0 1px #777, 0 3px 6px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.3);
+}
+
+:root.theme-analog input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #d9d9d9;
+  background: radial-gradient(circle at 35% 30%, #a0603a, #5a2c12 70%);
+}
+
+:root.theme-analog #visualizer {
+  border-radius: 10px;
+  border: 2px solid var(--brass-dark);
+  background: #241406;
+  box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.8), 0 0 0 3px var(--brass);
+}
+
+:root.theme-analog .library-table th {
+  background: rgba(201, 162, 74, 0.25);
+}
+
+:root.theme-analog .switch-track {
+  background: #d9c79e;
+}
+
+
+/* ==========================================================================
+   LEATHER -> TOOLED LEATHER
+   Chesterfield-tufted background, pebbled grain, saddle-stitched seams,
+   brass studs and embossed lettering.
+   ========================================================================== */
+
+:root.theme-leather {
+  --bg: #2a170d;
+  --bg-2: #3d2213;
+  --panel: #6b3f22;
+  --panel-strong: #4a2a17;
+  --panel-soft: #7d4c2b;
+  --border: rgba(240, 205, 150, 0.25);
+  --text: #f6e6cc;
+  --muted: #d8b88e;
+  --cyan: #e8b964;
+  --blue: #c98d4f;
+  --purple: #b5793f;
+  --green: #e8b964;
+  --orange: #e8a24a;
+  --danger: #e06a52;
+  --shadow: rgba(0, 0, 0, 0.7);
+  --stitch: rgba(246, 222, 178, 0.75);
+  --stud: radial-gradient(circle at 35% 30%, #fff1c2, #d9a843 45%, #6e4a10 80%);
+  --emboss: 0 1px 0 rgba(255, 230, 190, 0.18), 0 -1px 0 rgba(0, 0, 0, 0.7);
+  --viz-bg: #24130a;
+  --viz-grid: rgba(232, 185, 100, 0.09);
+  --viz-bars: rgba(232, 185, 100, 0.16);
+  --viz-curve: #e8b964;
+  --viz-glow: rgba(232, 185, 100, 0.7);
+  --viz-zero: rgba(232, 185, 100, 0.3);
+  --viz-peak: rgba(224, 106, 82, 0.85);
+  /* Pebbled grain: shadows only, transparent elsewhere, so it sits on any leather colour. */
+  --leather-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='l'><feTurbulence type='turbulence' baseFrequency='0.5' numOctaves='2' seed='9' stitchTiles='stitch' result='n'/><feDiffuseLighting in='n' surfaceScale='1.8' lighting-color='white' result='d'><feDistantLight azimuth='225' elevation='52'/></feDiffuseLighting><feColorMatrix in='d' values='0 0 0 0 0.05 0 0 0 0 0.02 0 0 0 0 0.01 -2.6 0 0 0 2.05'/></filter><rect width='100%' height='100%' filter='url(%23l)'/></svg>");
+  /* Large soft creases */
+  --leather-creases: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='0.008' numOctaves='3' seed='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.4 0.75'/></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>");
+}
+
+/* Chesterfield tufting */
+:root.theme-leather body {
+  background:
+    radial-gradient(circle, #1a0d06 0 2.5px, rgba(0, 0, 0, 0.45) 3.5px, rgba(0, 0, 0, 0.18) 7px, transparent 12px) 0 0 / 72px 72px,
+    radial-gradient(circle, #1a0d06 0 2.5px, rgba(0, 0, 0, 0.45) 3.5px, rgba(0, 0, 0, 0.18) 7px, transparent 12px) 36px 36px / 72px 72px,
+    radial-gradient(circle, rgba(255, 215, 165, 0.14), transparent 26px) 36px 0 / 72px 72px,
+    radial-gradient(circle, rgba(255, 215, 165, 0.14), transparent 26px) 0 36px / 72px 72px,
+    repeating-linear-gradient(45deg, transparent 0 50px, rgba(0, 0, 0, 0.22) 50px 51px),
+    repeating-linear-gradient(-45deg, transparent 0 50px, rgba(0, 0, 0, 0.22) 50px 51px),
+    var(--leather-grain) 0 0 / 260px 260px,
+    linear-gradient(180deg, #4a2715, #2a150b);
+}
+
+/* Dark chocolate leather shell with a saddle stitch and brass corner studs */
+:root.theme-leather .app-shell {
+  border-radius: 20px;
+  border: 1px solid #120804;
+  background:
+    var(--stud) 12px 12px / 14px 14px no-repeat,
+    var(--stud) calc(100% - 12px) 12px / 14px 14px no-repeat,
+    var(--stud) 12px calc(100% - 12px) / 14px 14px no-repeat,
+    var(--stud) calc(100% - 12px) calc(100% - 12px) / 14px 14px no-repeat,
+    var(--leather-grain) 0 0 / 260px 260px,
+    var(--leather-creases) 0 0 / 600px 600px,
+    linear-gradient(180deg, rgba(86, 48, 26, var(--shell-a)), rgba(56, 30, 16, var(--shell-a)) 60%, rgba(44, 23, 12, var(--shell-a)));
+  outline: 2px dashed var(--stitch);
+  outline-offset: -11px;
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 220, 170, 0.18),
+    inset 0 0 30px rgba(0, 0, 0, 0.5);
+}
+
+:root.theme-leather h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #e8c27a;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.25), 0 -1px 0 rgba(0, 0, 0, 0.8), 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+:root.theme-leather h2,
+:root.theme-leather h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  text-shadow: var(--emboss);
+}
+
+:root.theme-leather .eyebrow,
+:root.theme-leather .section-kicker {
+  color: #e8b964;
+  text-shadow: var(--emboss);
+}
+
+/* Shared "stitched leather patch" look */
+:root.theme-leather .master-strip,
+:root.theme-leather .player-bar,
+:root.theme-leather .meter-group,
+:root.theme-leather .now-playing,
+:root.theme-leather .visualizer-panel,
+:root.theme-leather .library-panel,
+:root.theme-leather .settings-panel,
+:root.theme-leather .settings-card,
+:root.theme-leather .playlist-builder,
+:root.theme-leather .sequence-card {
+  border: 1px solid #1a0c05;
+  background:
+    var(--leather-grain) 0 0 / 260px 260px,
+    linear-gradient(180deg, #5e3519, #43240f);
+  outline: 1.5px dashed var(--stitch);
+  outline-offset: -6px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 220, 170, 0.12), inset 0 -2px 6px rgba(0, 0, 0, 0.35);
+}
+
+:root.theme-leather .master-strip,
+:root.theme-leather .now-playing,
+:root.theme-leather .visualizer-panel,
+:root.theme-leather .settings-card,
+:root.theme-leather .library-panel,
+:root.theme-leather .settings-panel {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+/* Band cards in saddle-tan leather with a cream stitch and a brass stud */
+:root.theme-leather .band-card {
+  border-radius: 14px;
+  border: 1px solid #2a1406;
+  background:
+    var(--stud) 50% 7px / 10px 10px no-repeat,
+    var(--leather-grain) 0 0 / 260px 260px,
+    radial-gradient(ellipse at 50% 0%, rgba(255, 220, 160, 0.18), transparent 60%),
+    linear-gradient(180deg, #9a5e2e, #6e3d1a);
+  outline: 2px dashed var(--stitch);
+  outline-offset: -7px;
+  padding-top: 22px;
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 220, 170, 0.25), inset 0 -3px 8px rgba(0, 0, 0, 0.3);
+}
+
+:root.theme-leather .band-card:nth-child(even) {
+  background:
+    var(--stud) 50% 7px / 10px 10px no-repeat,
+    var(--leather-grain) 0 0 / 260px 260px,
+    radial-gradient(ellipse at 50% 0%, rgba(255, 200, 160, 0.14), transparent 60%),
+    linear-gradient(180deg, #7a2e22, #521a12);
+}
+
+:root.theme-leather .band-name,
+:root.theme-leather .band-value,
+:root.theme-leather .slider-row {
+  text-shadow: var(--emboss);
+}
+
+:root.theme-leather .band-name {
+  font-family: Georgia, "Times New Roman", serif;
+  color: #fbe9c8;
+}
+
+:root.theme-leather .band-value,
+:root.theme-leather #masterValue {
+  color: #f3cf86;
+}
+
+:root.theme-leather .slider-row {
+  color: #f0d6ae;
+}
+
+/* Leather tab buttons with a stitched edge */
+:root.theme-leather button,
+:root.theme-leather .file-input-btn {
+  border-radius: 10px;
+  border: 1px solid #1a0c05;
+  background:
+    var(--leather-grain) 0 0 / 260px 260px,
+    linear-gradient(180deg, #7d4a26, #5a3216);
+  color: #f6e6cc;
+  outline: 1px dashed rgba(246, 222, 178, 0.6);
+  outline-offset: -4px;
+  text-shadow: var(--emboss);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 220, 170, 0.18);
+}
+
+:root.theme-leather button:hover,
+:root.theme-leather .file-input-btn:hover {
+  border-color: #1a0c05;
+  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 220, 170, 0.25);
+}
+
+:root.theme-leather button:focus-visible {
+  outline: 2px solid #f3cf86;
+  outline-offset: 2px;
+}
+
+:root.theme-leather .primary-btn {
+  background:
+    var(--leather-grain) 0 0 / 260px 260px,
+    linear-gradient(180deg, #e7bf6a, #b88a2e);
+  color: #2a1406;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5);
+}
+
+:root.theme-leather .secondary-btn {
+  background:
+    var(--leather-grain) 0 0 / 260px 260px,
+    linear-gradient(180deg, #8a3326, #5e1d14);
+}
+
+:root.theme-leather .view-nav {
+  border-color: #1a0c05;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+:root.theme-leather .view-button {
+  outline: none;
+  box-shadow: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+:root.theme-leather .view-button.active {
+  background: linear-gradient(180deg, #e7bf6a, #b88a2e);
+  color: #2a1406;
+  text-shadow: none;
+}
+
+:root.theme-leather .group-toggle,
+:root.theme-leather .order-button,
+:root.theme-leather .track-play-button,
+:root.theme-leather .group-play-button,
+:root.theme-leather .sequence-color button,
+:root.theme-leather .sequence-card-actions button {
+  outline: none;
+}
+
+:root.theme-leather .group-toggle {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+
+:root.theme-leather .preset-wrap {
+  border-color: #1a0c05;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+:root.theme-leather select,
+:root.theme-leather .pcm-setting select,
+:root.theme-leather input[type="text"] {
+  border-color: #1a0c05;
+  background: #2e170a;
+  color: #f6e6cc;
+}
+
+:root.theme-leather option {
+  background: #2e170a;
+  color: #f6e6cc;
+}
+
+:root.theme-leather .pcm-setting {
+  border-color: #1a0c05;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* Brass stud power button */
+:root.theme-leather .band-power-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+}
+
+:root.theme-leather .band-power-toggle::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--stud);
+  box-shadow: 0 0 6px rgba(255, 200, 90, 0.8);
+}
+
+:root.theme-leather .band-disabled .band-power-toggle::before {
+  background: radial-gradient(circle at 35% 30%, #8a6a3a, #3a2410 80%);
+  box-shadow: none;
+}
+
+:root.theme-leather .band-meter,
+:root.theme-leather .meter-leds {
+  border-color: #1a0c05;
+  background: rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+:root.theme-leather .band-meter-fill {
+  background: linear-gradient(90deg, #e8b964, #f6dca0);
+}
+
+/* Stitched groove + brass stud */
+:root.theme-leather input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  border: 1px solid #1a0c05;
+  background:
+    repeating-linear-gradient(90deg, rgba(246, 222, 178, 0.6) 0 5px, transparent 5px 9px) 0 50% / 100% 1px no-repeat,
+    #2a1406;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 220, 170, 0.12);
+}
+
+:root.theme-leather input[type="range"]::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 50%;
+  border: 1px solid #4a3008;
+  background: var(--stud);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6), inset 0 -2px 3px rgba(0, 0, 0, 0.3);
+}
+
+:root.theme-leather input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid #4a3008;
+  background: var(--stud);
+}
+
+:root.theme-leather #visualizer {
+  border-radius: 10px;
+  border: 1px solid #1a0c05;
+  background: #24130a;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8);
+}
+
+:root.theme-leather .library-table th {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+
+/* ==========================================================================
+   Playback bar and "Hide panel" record, per skin
+   ========================================================================== */
+
+:root.theme-metallic {
+  --vinyl-label: radial-gradient(circle, #ff9445, #e8620c 70%);
+  --vinyl-label-text: #1a0b02;
+}
+
+:root.theme-metallic .player-time {
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: var(--lcd-bg);
+  color: var(--lcd-text);
+  font-family: var(--lcd-font);
+  text-shadow: 0 0 6px var(--lcd-glow);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+}
+
+:root.theme-metallic #playerToggle {
+  border-radius: 4px;
+  background: linear-gradient(180deg, #ff9445, #e8620c);
+  color: #1a0b02;
+}
+
+:root.theme-metallic .player-btn {
+  border-radius: 4px;
+}
+
+:root.theme-analog {
+  --lights-blend: multiply;
+  --vinyl-label: radial-gradient(circle at 40% 35%, #e0735a, #a8392a 75%);
+  --vinyl-label-text: #fff3dc;
+}
+
+:root.theme-analog .player-time {
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--dial-bg);
+  color: var(--dial-text);
+  font-family: var(--retro-serif);
+  text-shadow: 0 0 8px var(--dial-glow);
+}
+
+:root.theme-analog #playerToggle {
+  border-color: #7c2a1a;
+  background: linear-gradient(180deg, #e0735a, #b8442c);
+  color: #fff6e6;
+  box-shadow: 0 3px 0 #6e2414, inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+:root.theme-leather {
+  --vinyl-label: radial-gradient(circle at 40% 35%, #f3d48a, #b88a2e 75%);
+  --vinyl-label-text: #2a1406;
+}
+
+:root.theme-leather .player-time {
+  color: #f3cf86;
+  text-shadow: var(--emboss);
+}
+
+:root.theme-leather #playerToggle {
+  background:
+    var(--leather-grain) 0 0 / 260px 260px,
+    linear-gradient(180deg, #e7bf6a, #b88a2e);
+  color: #2a1406;
+}
+
+:root.theme-leather .player-btn,
+:root.theme-leather .ui-hide-button {
+  outline-offset: -4px;
+}
+
+:root.theme-leather .player-btn {
+  outline: none;
+}
+
+/* ==========================================================================
+   Shared skin fixes. With the lights on, textured skins keep their panels
+   solid; only the outer frame lets some glow through (--shell-a).
+   ========================================================================== */
+
+:root[class*="theme-"] .sequence-card[aria-checked="true"] {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px var(--cyan) inset, 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+:root[class*="theme-"] .group-toggle {
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (max-width: 700px) {
+  :root.theme-metallic .app-shell {
+    padding-bottom: 72px;
+  }
+
+  :root.theme-metallic .app-shell::after {
+    left: 12px;
+    right: 12px;
+    height: 44px;
+    bottom: 12px;
+  }
+
+  :root.theme-analog .topbar::before {
+    display: none;
+  }
+
+  :root.theme-leather .app-shell {
+    outline-offset: -7px;
+  }
+}
