@@ -1,0 +1,632 @@
+// Band-count limits (Beta 4.0). Declared first: `state` below uses them.
+const MIN_BANDS = 1;
+const MAX_BANDS = 10;
+const DEFAULT_BAND_COUNT = 1;
+const BAND_COUNT_KEY = 'eq-band-count';
+const BAND_MIN_FREQUENCY = 20;
+const BAND_MAX_FREQUENCY = 20000;
+
+// Beta 5.0: Throttle utility for smoother slider handling on mobile (32ms debounce)
+function throttle(func, wait) {
+  let timeout = null;
+  return function executedFunction(...args) {
+    const later = () => {
+      timeout = null;
+      func(...args);
+    };
+    if (timeout !== null) return;
+    timeout = setTimeout(later, wait);
+  };
+}
+
+// Beta 5.0: Apply throttle to all range inputs for smoother mobile handling
+function setupThrottledSliders() {
+  // EQ band sliders - gain, frequency, Q controls
+  const eqGrid = document.getElementById('eqGrid');
+  if (eqGrid) {
+    eqGrid.querySelectorAll('input[type="range"]').forEach((input) => {
+      input.addEventListener('input', throttle(handleRangeInput, 32));
+    });
+  }
+
+  // Player seek slider
+  const playerSeek = document.getElementById('playerSeek');
+  if (playerSeek) {
+    playerSeek.addEventListener('input', throttle(handlePlayerSeek, 32));
+  }
+
+  // Player volume slider
+  const playerVolume = document.getElementById('playerVolume');
+  if (playerVolume) {
+    playerVolume.addEventListener('input', throttle(handlePlayerVolume, 32));
+  }
+
+  // Band count slider
+  const bandCountInput = document.getElementById('bandCountInput');
+  if (bandCountInput) {
+    bandCountInput.addEventListener('input', throttle(handleBandCountInput, 32));
+  }
+
+  // UI transparency slider
+  const uiTransparency = document.getElementById('uiTransparency');
+  if (uiTransparency) {
+    uiTransparency.addEventListener('input', throttle(handleUITransparency, 32));
+  }
+
+  // Lights brightness slider
+  const lightsBrightness = document.getElementById('lightsBrightness');
+  if (lightsBrightness) {
+    lightsBrightness.addEventListener('input', throttle(handleLightsBrightness, 32));
+  }
+
+  // Lights speed slider
+  const lightsSpeed = document.getElementById('lightsSpeed');
+  if (lightsSpeed) {
+    lightsSpeed.addEventListener('input', throttle(handleLightsSpeed, 32));
+  }
+}
+
+// Beta 5.0: Media Session API constants
+const MEDIA_SESSION_ACTIONS = {
+  PREVIOUS: 'previoustrap',
+  PLAY: 'play',
+  NEXT: 'nexttrack',
+  SEEK: 'seekto',
+};
+const MEDIA_SESSION_MEDIA_TITLE = 'Now Playing';
+const MEDIA_SESSION_ARTWORK_URL = '';
+
+// Beta 5.0: State object with background playback support
+const state = {
+  bands: [],
+  bandCount: DEFAULT_BAND_COUNT,
+  vizColors: null,
+  filters: [],
+  audioContext: null,
+  analyser: null,
+  masterGain: null,
+  eqInput: null,
+  bypassInput: null,
+  inputGain: null,
+  isBypassed: false,
+  demoOsc: null,
+  audioPlayer: null,
+  mediaSource: null,
+  currentTrackId: null,
+  currentObjectUrl: null,
+  library: [],
+  history: [],
+  database: null,
+  collapsedArtists: new Set(),
+  collapsedAlbums: new Set(),
+  selectedTrackIds: new Set(),
+  playlists: [],
+  playlistCreationActive: false,
+  isInitialized: false,
+  peakHoldEnabled: false,
+  peakHoldValue: 0,
+  peakHoldDecay: 0.95,
+  lufsValue: -Infinity,
+  bandAnalysers: [],
+  bandMonitorFilters: [],
+  customPresets: [],
+  ffmpegInstance: null,
+  // Beta 5.0: Background playback state
+  isPlaying: false,
+  currentTrack: null,
+  backgroundPlaybackSupported: false,
+};
+
+// Beta 5.0: Notification bubble element reference
+let notificationBubble = null;
+
+// Beta 5.0: Initialize Media Session API and background playback
+function setupBackgroundPlayback() {
+  // Check if MediaSession is supported
+  if (!('mediaSession' in navigator)) {
+    state.backgroundPlaybackSupported = false;
+    return;
+  }
+
+  state.backgroundPlaybackSupported = true;
+
+  // Set up Media Session metadata
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: MEDIA_SESSION_MEDIA_TITLE,
+    artist: '',
+    album: '',
+    artwork: [],
+  });
+
+  // Set up action handlers for media controls
+  navigator.mediaSession.setActionHandler('previoustract', () => {
+    const currentTrack = state.library.find((track) => track.id === state.currentTrackId);
+    if (currentTrack && state.library.indexOf(currentTrack) > 0) {
+      const prevTrack = state.library[state.library.indexOf(currentTrack) - 1];
+      playTrack(prevTrack.id);
+    }
+  });
+
+  navigator.mediaSession.setActionHandler('play', () => {
+    if (state.audioPlayer && state.audioPlayer.paused) {
+      state.audioPlayer.play();
+    }
+  });
+
+  navigator.mediaSession.setActionHandler('nexttrack', () => {
+    const currentTrack = state.library.find((track) => track.id === state.currentTrackId);
+    if (currentTrack && state.library.indexOf(currentTrack) < state.library.length - 1) {
+      const nextTrack = state.library[state.library.indexOf(currentTrack) + 1];
+      playTrack(nextTrack.id);
+    }
+  });
+
+  navigator.mediaSession.setActionHandler('seekto', (details) => {
+    if (state.audioPlayer) {
+      state.audioPlayer.currentTime = details.seekTime;
+    }
+  });
+}
+
+// Beta 5.0: Set up visibility change handler for background playback
+function setupVisibilityHandler() {
+  function handleVisibilityChange() {
+    if (document.hidden) {
+      // App is in background - ensure audio continues playing
+      if (state.audioPlayer && !state.audioPlayer.paused) {
+        // Keep playing - just ensure audio context is running
+        if (state.audioContext && state.audioContext.state === 'suspended') {
+          state.audioContext.resume().catch(() => {});
+        }
+      }
+    } else {
+      // App is foregrounded - update UI
+      updateNowPlayingUI();
+    }
+  }
+
+  // Also handle pagehide for when app is closed/tab closed
+  function handlePageHide(event) {
+    if (event.persisted || document.hidden) {
+      // Save current playback state
+      state.isPlaying = !state.audioPlayer.paused;
+    }
+  }
+
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+  window.addEventListener('pagehide', handlePageHide);
+
+  // Initial check
+  handleVisibilityChange();
+}
+
+// Update now playing UI (vinyl display and library panel)
+function updateNowPlayingUI() {
+  const currentTrack = state.library.find((track) => track.id === state.currentTrackId);
+  const vinylTitle = document.getElementById('vinylTitle');
+  const vinylArtist = document.getElementById('vinylArtist');
+
+  if (currentTrack) {
+    if (vinylTitle) vinylTitle.textContent = currentTrack.title || 'Unknown title';
+    if (vinylArtist) vinylArtist.textContent = currentTrack.artist || 'Unknown artist';
+    document.getElementById('nowPlayingTitle').textContent = currentTrack.title || 'Now Playing';
+
+    // Add vinyl replacement animation
+    animateVinylReplacement();
+  } else {
+    if (vinylTitle) vinylTitle.textContent = 'Nothing playing';
+    if (vinylArtist) vinylArtist.textContent = 'Choose a track';
+    document.getElementById('nowPlayingTitle').textContent = 'Nothing selected';
+  }
+}
+
+// Vinyl replacement animation when track changes
+let lastVinylTrackId = null;
+function animateVinylReplacement() {
+  const currentTrack = state.library.find((track) => track.id === state.currentTrackId);
+  if (!currentTrack || state.currentTrackId === lastVinylTrackId) return;
+
+  const vinylDisc = document.getElementById('vinylDisc');
+  if (!vinylDisc) return;
+
+  lastVinylTrackId = state.currentTrackId;
+
+  // Store current innerHTML before animation
+  const currentInnerHTML = vinylDisc.innerHTML;
+
+  // Trigger the "going out" animation - slide to right
+  vinylDisc.style.transition = 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease';
+  vinylDisc.style.transform = 'translateX(100%) scale(0.8)';
+  vinylDisc.style.opacity = '0';
+
+  // After animation, replace the content and slide in from left
+  setTimeout(() => {
+    // Create new track info HTML
+    const newVinylHTML = `
+      <div class="vinyl-label" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+        <strong style="color: var(--text); font-size: 1rem; margin-bottom: 4px;">${currentTrack.title || 'Unknown'}</strong>
+        <span style="color: var(--muted); font-size: 0.75rem;">${currentTrack.artist || 'Unknown artist'}</span>
+      </div>
+    `;
+
+    vinylDisc.innerHTML = newVinylHTML;
+
+    // Slide in from left with bounce
+    vinylDisc.style.transition = 'transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s ease';
+    vinylDisc.style.transform = 'translateX(0) scale(1)';
+    vinylDisc.style.opacity = '1';
+
+    // Reset after animation for next track change
+    setTimeout(() => {
+      vinylDisc.style.transition = '';
+      vinylDisc.style.transform = '';
+      vinylDisc.style.opacity = '';
+    }, 400);
+  }, 400);
+}
+
+// Beta 5.0: Create notification bubble for currently playing song
+function createNotificationBubble() {
+  // Remove existing bubble if any
+  if (notificationBubble) {
+    notificationBubble.remove();
+    notificationBubble = null;
+  }
+
+  // Create bubble element
+  const bubble = document.createElement('div');
+  bubble.className = 'now-playing-bubble';
+  bubble.setAttribute('role', 'status');
+  bubble.setAttribute('aria-live', 'polite');
+  bubble.innerHTML = `
+    <div class="bubble-content">
+      <span class="bubble-artist"></span>
+      <span class="bubble-title"></span>
+      <div class="bubble-time-bar">
+        <span class="bubble-time-current">0:00</span>
+        <input type="range" min="0" max="100" step="1" value="0" class="bubble-seek" aria-label="Seek" />
+        <span class="bubble-time-total">0:00</span>
+      </div>
+    </div>
+    <div class="bubble-controls">
+      <button class="bubble-prev" aria-label="Previous track">&#8592;</button>
+      <button class="bubble-pause" aria-label="Pause">⏸️</button>
+      <button class="bubble-next" aria-label="Next track">&#8594;</button>
+    </div>
+    <button class="bubble-close" aria-label="Close notification">×</button>
+  `;
+
+  // Add styles if not already present
+  if (!document.getElementById('bubble-styles')) {
+    const style = document.createElement('style');
+    style.id = 'bubble-styles';
+    style.textContent = `
+      .now-playing-bubble {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background: var(--panel-strong);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px 16px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        z-index: 1000;
+        max-width: 280px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        transform: translateY(80px);
+        opacity: 0;
+        transition: transform 0.3s ease, opacity 0.3s ease;
+        flex-shrink: 0;
+      }
+
+      .now-playing-bubble.visible {
+        transform: translateY(0);
+        opacity: 1;
+      }
+
+      .bubble-content {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .bubble-artist {
+        color: var(--muted);
+        font-size: 0.75rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .bubble-title {
+        color: var(--text);
+        font-size: 0.875rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .bubble-time-bar {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 4px 0;
+      }
+
+      .bubble-time-current,
+      .bubble-time-total {
+        color: var(--muted);
+        font-size: 0.65rem;
+        min-width: 3ch;
+      }
+
+      .bubble-seek {
+        flex: 1;
+        height: 12px;
+        width: 60px;
+        -webkit-appearance: none;
+        background: var(--accent);
+        border-radius: 4px;
+        outline: none;
+      }
+
+      .bubble-seek::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 12px;
+        height: 12px;
+        background: var(--text);
+        border-radius: 50%;
+        cursor: pointer;
+      }
+
+      .bubble-seek::-moz-range-thumb {
+        width: 12px;
+        height: 12px;
+        background: var(--text);
+        border-radius: 50%;
+        cursor: pointer;
+      }
+
+      .bubble-controls {
+        display: flex;
+        gap: 6px;
+        margin-top: 4px;
+      }
+
+      .bubble-controls button {
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-size: 1rem;
+        cursor: pointer;
+        padding: 4px 8px;
+        min-width: 24px;
+        text-align: center;
+      }
+
+      .bubble-controls button:hover {
+        color: var(--accent);
+      }
+
+      .bubble-close {
+        background: none;
+        border: none;
+        color: var(--muted);
+        font-size: 1.25rem;
+        cursor: pointer;
+        padding: 4px;
+        flex-shrink: 0;
+      }
+
+      .bubble-close:hover {
+        color: var(--danger);
+      }
+
+      @media (max-width: 700px) {
+        .now-playing-bubble {
+          bottom: 16px;
+          right: 16px;
+          left: 16px;
+          max-width: calc(100% - 32px);
+          justify-content: center;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  // Add to page
+  document.body.appendChild(bubble);
+  notificationBubble = bubble;
+
+  // Update the bubble content when track changes
+  const updateBubble = () => {
+    const currentTrack = state.library.find((track) => track.id === state.currentTrackId);
+    if (currentTrack) {
+      bubble.querySelector('.bubble-artist').textContent = currentTrack.artist || 'Unknown artist';
+      bubble.querySelector('.bubble-title').textContent = currentTrack.title || 'Unknown title';
+
+      // Update time bar if audio player exists
+      if (state.audioPlayer) {
+        const currentTime = Math.round(state.audioPlayer.currentTime);
+        const duration = Math.round(state.audioPlayer.duration || 0);
+        bubble.querySelector('.bubble-time-current').textContent = formatTime(currentTime);
+        bubble.querySelector('.bubble-time-total').textContent = formatTime(duration);
+        // Seek bar max should be duration in seconds
+        const seekBar = bubble.querySelector('.bubble-seek');
+        if (seekBar) {
+          seekBar.max = duration;
+          seekBar.value = currentTime;
+        }
+      }
+
+      bubble.classList.add('visible');
+    } else {
+      bubble.querySelector('.bubble-artist').textContent = '';
+      bubble.querySelector('.bubble-title').textContent = 'Nothing selected';
+      bubble.querySelector('.bubble-time-current').textContent = '0:00';
+      bubble.querySelector('.bubble-time-total').textContent = '0:00';
+      bubble.querySelector('.bubble-seek')?.removeAttribute('max');
+      bubble.classList.remove('visible');
+    }
+  };
+
+  // Close button
+  const closeBtn = bubble.querySelector('.bubble-close');
+  closeBtn.addEventListener('click', () => {
+    bubble.classList.remove('visible');
+    setTimeout(() => {
+      bubble.remove();
+      notificationBubble = null;
+    }, 300);
+  });
+
+  // Update initially and on track change
+  updateBubble();
+
+  // Bubble control handlers
+  const bubblePrev = bubble.querySelector('.bubble-prev');
+  const bubblePause = bubble.querySelector('.bubble-pause');
+  const bubbleNext = bubble.querySelector('.bubble-next');
+
+  if (bubblePrev) {
+    bubblePrev.addEventListener('click', () => {
+      navigator.mediaSession.setActionHandler('previoustract', () => {
+        const currentTrack = state.library.find((track) => track.id === state.currentTrackId);
+        if (currentTrack && state.library.indexOf(currentTrack) > 0) {
+          const prevTrack = state.library[state.library.indexOf(currentTrack) - 1];
+          playTrack(prevTrack.id);
+        }
+      });
+      // Also trigger playback logic directly
+      const currentTrack = state.library.find((track) => track.id === state.currentTrackId);
+      if (currentTrack && state.library.indexOf(currentTrack) > 0) {
+        const prevTrack = state.library[state.library.indexOf(currentTrack) - 1];
+        playTrack(prevTrack.id);
+      }
+    });
+  }
+
+  if (bubblePause) {
+    bubblePause.addEventListener('click', () => {
+      if (state.audioPlayer) {
+        state.audioPlayer.paused ? state.audioPlayer.play() : state.audioPlayer.pause();
+      }
+    });
+  }
+
+  if (bubbleNext) {
+    bubbleNext.addEventListener('click', () => {
+      navigator.mediaSession.setActionHandler('nexttrack', () => {
+        const currentTrack = state.library.find((track) => track.id === state.currentTrackId);
+        if (currentTrack && state.library.indexOf(currentTrack) < state.library.length - 1) {
+          const nextTrack = state.library[state.library.indexOf(currentTrack) + 1];
+          playTrack(nextTrack.id);
+        }
+      });
+      // Also trigger playback logic directly
+      const currentTrack = state.library.find((track) => track.id === state.currentTrackId);
+      if (currentTrack && state.library.indexOf(currentTrack) < state.library.length - 1) {
+        const nextTrack = state.library[state.library.indexOf(currentTrack) + 1];
+        playTrack(nextTrack.id);
+      }
+    });
+  }
+
+  return bubble;
+}
+
+// Helper: format seconds to mm:ss
+function formatTime(seconds) {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+}
+
+// Beta 5.0: Initialize background playback and notification bubble on page load
+document.addEventListener('DOMContentLoaded', () => {
+  setupBackgroundPlayback();
+  setupVisibilityHandler();
+  createNotificationBubble();
+
+  // Initialize hide panel mode
+  initHidePanelMode();
+
+  // Apply throttled sliders
+  setupThrottledSliders();
+});
+
+// Initialize hide panel mode with vinyl replacement animation
+function initHidePanelMode() {
+  const hideButton = document.getElementById('uiHideButton');
+  const showPlaylistButton = document.getElementById('showPlaylistButton');
+  let isHidden = false;
+
+  if (!hideButton) return;
+
+  hideButton.addEventListener('click', () => {
+    isHidden = !isHidden;
+    hideButton.setAttribute('aria-pressed', isHidden);
+    document.body.setAttribute('data-view', isHidden ? 'hidepanel' : '');
+
+    if (isHidden) {
+      // Show the playlist button
+      showPlaylistButton.style.display = 'inline-block';
+      // Update vinyl to show it's in hide mode
+      updateVinylForHideMode(true);
+    } else {
+      // Hide the playlist button
+      showPlaylistButton.style.display = 'none';
+      // Restore normal vinyl view
+      updateVinylForHideMode(false);
+    }
+  });
+
+  // Show playlist when button clicked
+  if (showPlaylistButton) {
+    showPlaylistButton.addEventListener('click', () => {
+      document.body.setAttribute('data-view', 'library');
+      // After a brief delay, show EQ view again
+      setTimeout(() => {
+        document.body.setAttribute('data-view', '');
+      }, 300);
+    });
+  }
+}
+
+// Update vinyl appearance for hide panel mode
+function updateVinylForHideMode(isHidden) {
+  const vinylDisc = document.getElementById('vinylDisc');
+  const vinylTitle = document.getElementById('vinylTitle');
+  const vinylArtist = document.getElementById('vinylArtist');
+
+  if (!vinylDisc) return;
+
+  if (isHidden) {
+    // In hide mode, show minimal vinyl info
+    vinylDisc.style.transform = 'scale(0.8)';
+    vinylTitle.style.display = 'none';
+    vinylArtist.style.display = 'none';
+    // Add playlist indicator
+    vinylDisc.innerHTML = `
+      <div class="vinyl-label" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+        <span style="color: var(--muted); font-size: 0.75rem;">📀</span>
+        <span style="margin-top: 4px; color: var(--text);">Playlist</span>
+      </div>
+    `;
+  } else {
+    // Restore normal vinyl
+    vinylDisc.style.transform = '';
+    // Re-add the label content if it was replaced
+    vinylDisc.innerHTML = `
+      <div class="vinyl-label">
+        <strong id="vinylTitle">Nothing playing</strong>
+        <span id="vinylArtist">Choose a track</span>
+      </div>
+    `;
+  }
+}
