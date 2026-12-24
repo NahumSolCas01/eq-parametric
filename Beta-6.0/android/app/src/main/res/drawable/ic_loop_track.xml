@@ -1,0 +1,11 @@
+<!-- Loop off: dimmed, so it still reads as off when the system recolors the icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillAlpha="0.5"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7,7h11v3l4,-4 -4,-4v3H5v8h2V7zm10,10H6v-3l-4,4 4,4v-3h13v-8h-2v6zM11,10h1v5h1v-6h-2v1z" />
+</vector>

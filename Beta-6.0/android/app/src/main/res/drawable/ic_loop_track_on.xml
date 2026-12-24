@@ -1,0 +1,11 @@
+<!-- Loop on: green disc with the symbol cut out. The shape survives the single-color tint of the Android 13+ media controls. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF1ED760"
+        android:fillType="evenOdd"
+        android:pathData="M12,0A12,12 0,1 1,12 24A12,12 0,1 1,12 0zM8.9,8.9h6.82v1.86l2.48,-2.48l-2.48,-2.48v1.86H7.66v4.96h1.24V8.9zM15.1,15.1H8.28v-1.86l-2.48,2.48l2.48,2.48v-1.86h8.06v-4.96h-1.24v3.72zM11.38,10.76h0.62v3.1h0.62v-3.72h-1.24v0.62z" />
+</vector>
