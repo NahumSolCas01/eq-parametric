@@ -1,0 +1,4 @@
+# Dependencies are restored with npm install
+node_modules/
+# Build output is published in GitHub Releases
+dist/
