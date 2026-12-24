@@ -41,6 +41,11 @@
             android:stopWithTask="false" />
     </application>
 
+    <!-- Lets the app see whether Seal is installed -->
+    <queries>
+        <package android:name="com.junkfood.seal" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

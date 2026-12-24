@@ -6,7 +6,18 @@ const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const webRoot = resolve(projectRoot, 'www');
 const vendorRoot = resolve(webRoot, 'vendor');
 
-const sourceFiles = ['index.html', 'app.js', 'style.css', 'themes.css'];
+export const sourceFiles = [
+  'index.html',
+  'style.css',
+  'themes.css',
+  'library.css',
+  'metadata.js',
+  'app.js',
+  'library.js',
+  'youtube.js',
+  'downloads.js',
+  'yt-page.js',
+];
 const vendorFiles = [
   ['node_modules/jszip/dist/jszip.min.js', 'jszip.min.js'],
   ['node_modules/@ffmpeg/ffmpeg/dist/umd/ffmpeg.js', 'ffmpeg.js'],

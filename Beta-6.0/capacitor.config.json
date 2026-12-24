@@ -1,8 +1,11 @@
 {
   "appId": "com.tunombre.parametriceq",
-  "appName": "Parametric EQ 4",
+  "appName": "Parametric EQ 6",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
+  },
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto"
   }
 }

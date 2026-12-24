@@ -25,8 +25,8 @@ public class MediaSessionPlugin extends Plugin {
             .putExtra(MediaPlaybackService.EXTRA_ARTIST, call.getString("artist", ""))
             .putExtra(MediaPlaybackService.EXTRA_ALBUM, call.getString("album", ""))
             .putExtra(MediaPlaybackService.EXTRA_PLAYING, Boolean.TRUE.equals(call.getBoolean("playing", false)))
-            .putExtra(MediaPlaybackService.EXTRA_POSITION, valueOrZero(call.getLong("position", 0L)))
-            .putExtra(MediaPlaybackService.EXTRA_DURATION, valueOrZero(call.getLong("duration", 0L)))
+            .putExtra(MediaPlaybackService.EXTRA_POSITION, millis(call, "position"))
+            .putExtra(MediaPlaybackService.EXTRA_DURATION, millis(call, "duration"))
             .putExtra(MediaPlaybackService.EXTRA_HAS_PREVIOUS, Boolean.TRUE.equals(call.getBoolean("hasPrevious", false)))
             .putExtra(MediaPlaybackService.EXTRA_HAS_NEXT, Boolean.TRUE.equals(call.getBoolean("hasNext", false)))
             .putExtra(MediaPlaybackService.EXTRA_REPEAT_MODE, call.getString("repeatMode", "off"));
@@ -59,7 +59,21 @@ public class MediaSessionPlugin extends Plugin {
         plugin.notifyListeners("mediaAction", data, true);
     }
 
-    private static long valueOrZero(Long value) {
-        return value == null ? 0L : Math.max(0L, value);
+    static void dispatchRepeatMode(String repeatMode) {
+        MediaSessionPlugin plugin = instance;
+        if (plugin == null) {
+            return;
+        }
+
+        JSObject data = new JSObject();
+        data.put("action", "repeatMode");
+        data.put("repeatMode", repeatMode);
+        plugin.notifyListeners("mediaAction", data, true);
+    }
+
+    // PluginCall.getLong() only accepts values parsed as Long. Times in milliseconds
+    // arrive as Integer, so it always returned 0 and Android had no time to show.
+    private static long millis(PluginCall call, String name) {
+        return Math.max(0L, call.getData().optLong(name, 0L));
     }
 }

@@ -1,0 +1,1252 @@
+/* ==========================================================================
+   Parametric EQ Beta 6.0 - navigation, player dock, library and YouTube views.
+   Loaded after the skins. Colors come from the skin variables.
+   ========================================================================== */
+
+[hidden] {
+  display: none !important;
+}
+
+/* Which parts each view shows */
+body:not([data-view="library"]) .library-panel,
+body:not([data-view="youtube"]) .youtube-panel,
+body:not([data-view="settings"]) .settings-panel,
+body:not([data-view="eq"]) .topbar,
+body:not([data-view="eq"]) .transport-panel,
+body:not([data-view="eq"]) .master-strip,
+body:not([data-view="eq"]) .meter-panel,
+body:not([data-view="eq"]) .eq-grid,
+body:not([data-view="eq"]) .visualizer-panel {
+  display: none;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+}
+
+body.ui-hidden .app-shell > .view-nav {
+  display: flex !important;
+}
+
+/* Navigation ------------------------------------------------------------- */
+
+.view-nav {
+  display: flex;
+  align-self: center;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.view-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.view-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.view-button.active {
+  background: var(--cyan);
+  color: #06111a;
+}
+
+:root.theme-analog .view-button:not(.active) {
+  color: #fff3d8;
+}
+
+/* Loop buttons: lit only while their mode is on */
+.player-loop {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.player-btn.player-loop[aria-pressed="true"] {
+  background: var(--cyan);
+  color: #06111a;
+}
+
+/* Covers ------------------------------------------------------------------ */
+
+.cover {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 6px;
+  background-color: #1b2432;
+  background-position: center;
+  background-size: cover;
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 750;
+}
+
+.cover-empty {
+  background-image: linear-gradient(145deg, hsl(var(--cover-hue) 48% 44%), hsl(calc(var(--cover-hue) + 38) 52% 20%));
+}
+
+.cover-round {
+  border-radius: 50%;
+}
+
+.now-playing-cover {
+  width: 48px;
+  font-size: 1.1rem;
+}
+
+.now-playing {
+  gap: 12px;
+}
+
+.now-playing-copy {
+  flex: 1 1 auto;
+}
+
+/* Player dock: fixed to the bottom of the library and YouTube views */
+body[data-view="library"] .player-dock,
+body[data-view="youtube"] .player-dock {
+  position: sticky;
+  z-index: 5;
+  bottom: 12px;
+  order: 10;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
+  gap: 8px;
+  align-items: center;
+  margin-top: auto;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(var(--panel-strong), var(--panel-strong)), var(--bg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+body[data-view="library"] .player-dock > *,
+body[data-view="youtube"] .player-dock > * {
+  min-width: 0;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+body[data-view="library"] .now-playing,
+body[data-view="youtube"] .now-playing {
+  flex-direction: row;
+  align-items: center;
+}
+
+body[data-view="library"] .section-kicker,
+body[data-view="youtube"] .section-kicker,
+body[data-view="library"] .neighbor-track,
+body[data-view="youtube"] .neighbor-track,
+body[data-view="library"] .track-divider,
+body[data-view="youtube"] .track-divider {
+  display: none;
+}
+
+body[data-view="library"] .track-navigation,
+body[data-view="youtube"] .track-navigation {
+  min-width: 0;
+}
+
+/* The library and YouTube use the full window height */
+body[data-view="library"],
+body[data-view="youtube"] {
+  place-items: stretch center;
+  padding-block: 16px;
+}
+
+body[data-view="library"] .app-shell,
+body[data-view="youtube"] .app-shell {
+  width: min(1480px, 100%);
+  min-height: calc(100vh - 32px);
+  padding-top: 16px;
+}
+
+/* The lights stay behind covers and song names in these views. */
+body[data-view="library"] .lights-overlay,
+body[data-view="youtube"] .lights-overlay {
+  opacity: 0 !important;
+}
+
+/* Library ------------------------------------------------------------------ */
+
+.library-panel {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  align-content: start;
+  margin-bottom: 20px;
+}
+
+:root[class*="theme-"] .library-panel {
+  padding: 18px;
+}
+
+.library-side {
+  position: sticky;
+  top: 16px;
+}
+
+.library-side h2 {
+  margin: 0 0 14px;
+  padding: 0 12px;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.library-tabs {
+  display: grid;
+  gap: 2px;
+}
+
+.library-tab {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: left;
+}
+
+.library-tab svg {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+}
+
+.library-tab:hover,
+.side-playlist:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+}
+
+.library-tab[aria-current] {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+
+.library-tab[aria-current] svg {
+  color: var(--cyan);
+}
+
+.library-side-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 22px 0 8px;
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.round-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+#sidePlaylists {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.side-playlist {
+  display: grid;
+  grid-template: auto auto / 40px minmax(0, 1fr);
+  column-gap: 12px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.side-playlist .cover {
+  grid-row: 1 / 3;
+}
+
+.side-playlist strong,
+.side-playlist > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-playlist strong {
+  align-self: end;
+  font-size: 0.86rem;
+}
+
+.side-playlist > span:last-child {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.library-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.library-search {
+  position: relative;
+  flex: 0 1 380px;
+  color: var(--muted);
+}
+
+.library-search svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+}
+
+.library-search input,
+.dialog-field input,
+.youtube-bar input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--text);
+}
+
+.library-search input {
+  padding-left: 42px;
+  border-radius: 21px;
+}
+
+.library-search input:focus-visible,
+.dialog-field input:focus-visible,
+.youtube-bar input:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+
+.library-add {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.library-status {
+  min-height: 1.2em;
+  margin: 10px 0 6px;
+}
+
+.library-section {
+  margin-bottom: 32px;
+}
+
+.library-section-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.library-section-heading h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.text-button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.text-button:hover {
+  color: var(--text);
+}
+
+/* Cards */
+.media-grid,
+.media-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+  margin: 0 -12px;
+}
+
+.media-grid + .ghost-btn {
+  margin-top: 16px;
+}
+
+.media-shelf {
+  grid-auto-columns: 180px;
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.media-card {
+  position: relative;
+  min-width: 0;
+}
+
+.media-card-open {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.media-card-open:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.media-card .cover {
+  width: 100%;
+  margin-bottom: 10px;
+  font-size: 3rem;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+}
+
+.media-card-round .cover {
+  border-radius: 50%;
+}
+
+.media-card-round strong,
+.media-card-round .media-card-open > span:last-child {
+  text-align: center;
+}
+
+.media-card-open strong,
+.media-card-open > span:last-child {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-card-open strong {
+  font-size: 0.92rem;
+}
+
+.media-card-open > span:last-child {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.media-card-play,
+.detail-play {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cyan);
+  color: #06111a;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.media-card-play {
+  position: absolute;
+  right: 20px;
+  bottom: 66px;
+  width: 44px;
+  height: 44px;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.media-card:hover .media-card-play,
+.media-card-play:focus-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.media-card-play svg,
+.detail-play svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Album, artist and playlist pages */
+.library-back {
+  margin-bottom: 8px;
+}
+
+.detail-header {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 20px;
+  padding: 24px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, hsl(var(--cover-hue) 38% 32% / 0.85), hsl(var(--cover-hue) 38% 16% / 0.35));
+}
+
+.detail-cover {
+  width: clamp(130px, 18vw, 212px);
+  font-size: 4.5rem;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+}
+
+.detail-copy {
+  min-width: 0;
+}
+
+.detail-kind {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.detail-copy h3 {
+  margin: 6px 0 8px;
+  color: #fff;
+  font-size: clamp(1.7rem, 4vw, 3.2rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.detail-copy p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.88rem;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.detail-play {
+  width: 54px;
+  height: 54px;
+}
+
+.detail-play:disabled {
+  opacity: 0.4;
+}
+
+.songs-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+/* Song rows */
+.song-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.song-row {
+  display: grid;
+  grid-template-columns: 36px 42px minmax(0, 5fr) minmax(0, 3fr) 48px 40px;
+  gap: 12px;
+  align-items: center;
+  min-height: 58px;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.song-list-compact .song-row {
+  grid-template-columns: 36px minmax(0, 1fr) 48px 40px;
+}
+
+.song-row:hover,
+.song-row:focus-within {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.song-row.unavailable {
+  opacity: 0.5;
+}
+
+.song-row button {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.song-index {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.song-index > * {
+  grid-area: 1 / 1;
+}
+
+.song-play {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  color: var(--text);
+  opacity: 0;
+}
+
+.song-play svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.song-row:hover .song-play,
+.song-play:focus-visible,
+.song-row.playing .song-play {
+  opacity: 1;
+}
+
+.song-row:hover .song-number,
+.song-row:focus-within .song-number,
+.song-row.playing .song-number {
+  opacity: 0;
+}
+
+.song-row.current .song-play,
+.song-row.current .song-number,
+.song-row.current .song-title strong {
+  color: var(--cyan);
+}
+
+.song-cover {
+  width: 42px;
+  border-radius: 4px;
+}
+
+.song-title,
+.song-album {
+  min-width: 0;
+  padding: 6px 0;
+  color: var(--text);
+  text-align: left;
+}
+
+.song-title strong,
+.song-title span,
+.song-album {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-title strong {
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.song-title span,
+.song-album,
+.song-duration {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.song-album:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.song-duration {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.song-more {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 1.3rem;
+}
+
+.song-more:hover {
+  color: var(--text);
+}
+
+.library-empty {
+  padding: 72px 20px;
+  text-align: center;
+}
+
+.library-empty h3 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.library-empty p {
+  max-width: 44ch;
+  margin: 8px auto 20px;
+  color: var(--muted);
+}
+
+/* The skins give every button a bezel; lists, cards and tabs stay flat in all of them. */
+:root[class*="theme-"] .library-panel :is(.library-tab, .side-playlist, .media-card-open, .text-button, .song-title, .song-album, .song-more, .song-play),
+:root[class*="theme-"] .track-menu button {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  text-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+:root[class*="theme-"] .library-panel :is(.library-tab, .side-playlist, .media-card-open, .song-title, .song-play, .text-button):focus-visible,
+:root[class*="theme-"] .track-menu button:focus-visible {
+  outline: 2px solid var(--cyan);
+}
+
+:root[class*="theme-"] .library-panel :is(.library-tab, .side-playlist, .media-card-open):hover,
+:root[class*="theme-"] .track-menu button:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+:root[class*="theme-"] .library-panel .library-tab[aria-current] {
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+}
+
+:root[class*="theme-"] .library-panel :is(.media-card-play, .detail-play) {
+  border-radius: 50%;
+  outline: 0;
+}
+
+/* Song menu and dialogs ---------------------------------------------------- */
+
+.track-menu {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  width: 232px;
+  max-height: min(420px, 80vh);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-strong);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.track-menu button {
+  overflow: hidden;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 0.88rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-menu button:hover,
+.track-menu button:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.track-menu button:disabled {
+  opacity: 0.4;
+}
+
+.track-menu-label {
+  margin-top: 4px;
+  padding: 10px 12px 4px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.app-dialog {
+  width: min(460px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-2);
+  color: var(--text);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
+
+.app-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.app-dialog h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.app-dialog-header,
+.app-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app-dialog-body {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.app-dialog-actions {
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.dialog-field {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.pick-list {
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.pick-song {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.pick-song:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.pick-song input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--cyan);
+}
+
+.pick-song-copy {
+  display: grid;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+
+.pick-song-copy span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.import-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.import-advanced summary {
+  color: var(--muted);
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.import-pcm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* YouTube -------------------------------------------------------------------- */
+
+.youtube-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  margin-bottom: 12px;
+}
+
+.youtube-bar {
+  display: flex;
+  gap: 8px;
+}
+
+.youtube-bar input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.youtube-bar .icon-button {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+}
+
+.youtube-bar button {
+  white-space: nowrap;
+}
+
+.youtube-bar button:disabled {
+  opacity: 0.45;
+}
+
+.youtube-stage {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-height: 240px;
+  border-radius: 10px;
+  background: #0f0f0f;
+  color: #aaa;
+}
+
+.youtube-stage p {
+  padding: 20px;
+  text-align: center;
+}
+
+/* The analyzer header was wider than a phone screen and pushed the page sideways. */
+.visualizer-header,
+.visualizer-header > div {
+  flex-wrap: wrap;
+}
+
+/* Settings -------------------------------------------------------------------- */
+
+.downloads-facts {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0;
+  font-size: 0.88rem;
+}
+
+.downloads-facts div {
+  display: flex;
+  gap: 12px;
+}
+
+.downloads-facts dt {
+  flex: 0 0 96px;
+  color: var(--muted);
+}
+
+.downloads-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.downloads-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.downloads-actions button:disabled {
+  opacity: 0.45;
+}
+
+/* Touch screens have no hover: keep the actions visible */
+@media (hover: none) {
+  .media-card-play {
+    opacity: 1;
+    transform: none;
+  }
+
+  .song-play {
+    display: none;
+  }
+
+  .song-row:hover .song-number,
+  .song-row:focus-within .song-number,
+  .song-row.playing .song-number {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .library-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .library-side {
+    position: static;
+  }
+
+  .library-side-playlists {
+    display: none;
+  }
+
+  .library-side h2 {
+    padding: 0;
+    font-size: 1.8rem;
+  }
+
+  .library-tabs {
+    display: flex;
+    gap: 8px;
+    margin: 0 -10px;
+    padding: 0 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .library-tab {
+    flex: 0 0 auto;
+    padding: 9px 16px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--text);
+    font-size: 0.86rem;
+  }
+
+  .library-tab svg {
+    display: none;
+  }
+
+  .library-tab[aria-current] {
+    background: var(--cyan);
+    color: #06111a;
+  }
+
+  .library-search {
+    flex: 1 1 auto;
+  }
+
+  .song-row {
+    grid-template-columns: 48px minmax(0, 1fr) 44px 40px;
+  }
+
+  .song-row .song-cover {
+    width: 48px;
+  }
+
+  .song-list:not(.song-list-compact) .song-index,
+  .song-album {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  /* The views move to a tab bar at the bottom, within reach of the thumb. */
+  .view-nav {
+    position: sticky;
+    z-index: 6;
+    bottom: 0;
+    order: 20;
+    align-self: stretch;
+    justify-content: space-around;
+    margin: 0 -12px -6px;
+    padding: 4px 12px 6px;
+    border: 0;
+    border-radius: 0;
+    background: linear-gradient(var(--panel-strong), var(--panel-strong)), var(--bg);
+  }
+
+  .view-button {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 4px;
+    font-size: 0.7rem;
+  }
+
+  .view-button svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .view-button.active {
+    background: transparent;
+    color: var(--cyan);
+  }
+
+  body[data-view="library"],
+  body[data-view="youtube"] {
+    padding: 0;
+  }
+
+  body[data-view="library"] .app-shell,
+  body[data-view="youtube"] .app-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 14px 12px 6px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* Skins reserve room for their decoration below the shell. */
+  :root[class*="theme-"] body[data-view="library"] .app-shell::after,
+  :root[class*="theme-"] body[data-view="youtube"] .app-shell::after {
+    display: none;
+  }
+
+  :root[class*="theme-"] .library-panel {
+    padding: 12px;
+  }
+
+  body[data-view="library"] .player-dock,
+  body[data-view="youtube"] .player-dock {
+    bottom: 66px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-inline: -12px;
+    padding: 6px 10px;
+    border-width: 1px 0 0;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  body[data-view="youtube"] .player-dock .now-playing {
+    display: none;
+  }
+
+  .now-playing-cover {
+    width: 42px;
+  }
+
+  .now-playing {
+    flex-flow: row wrap;
+  }
+
+  .now-playing-copy {
+    flex-basis: 0;
+  }
+
+  body[data-view="eq"] .track-navigation,
+  body[data-view="settings"] .track-navigation {
+    flex: 1 1 100%;
+  }
+
+  /* Phones use their own volume keys. */
+  input.player-volume {
+    display: none;
+  }
+
+  body[data-view="library"] #playerMute,
+  body[data-view="youtube"] #playerMute {
+    display: none;
+  }
+
+  .media-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  .media-shelf {
+    grid-auto-columns: 148px;
+  }
+
+  .media-card-play {
+    right: 18px;
+    bottom: 64px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .detail-header {
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px;
+    text-align: center;
+  }
+
+  .detail-cover {
+    width: min(210px, 56vw);
+  }
+
+  .detail-actions {
+    justify-content: center;
+  }
+
+  .youtube-bar {
+    flex-wrap: wrap;
+  }
+
+  .youtube-bar input {
+    flex-basis: calc(100% - 130px);
+  }
+
+  .youtube-bar #youtubeDownload {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  :root[class*="theme-"] body .view-nav {
+    border-radius: 0;
+    background: linear-gradient(var(--panel-strong), var(--panel-strong)), var(--bg);
+  }
+
+  :root[class*="theme-"] body .view-button:not(.active) {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-card-play {
+    transition: none;
+  }
+}

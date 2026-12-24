@@ -1,6 +1,8 @@
-const { app, BrowserWindow, protocol } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol } = require('electron');
 const path = require('node:path');
 const { readFile } = require('node:fs/promises');
+const { setupYouTube } = require('./youtube.cjs');
+const { setupDownloads } = require('./downloads.cjs');
 
 protocol.registerSchemesAsPrivileged([{
   scheme: 'eqapp',
@@ -43,11 +45,29 @@ function createWindow() {
     minHeight: 560,
     autoHideMenuBar: true,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   });
+
+  // Only the app's own page may use these channels.
+  const channels = [];
+  const handle = (channel, listener) => {
+    channels.push(channel);
+    ipcMain.handle(channel, (event, ...args) => {
+      if (event.senderFrame !== window.webContents.mainFrame) {
+        throw new Error('Not allowed.');
+      }
+      return listener(...args);
+    });
+  };
+  window.on('closed', () => channels.forEach((channel) => ipcMain.removeHandler(channel)));
+  window.webContents.on('will-navigate', (event) => event.preventDefault());
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  setupYouTube(window, handle);
+  setupDownloads(window, handle);
 
   window.loadURL('eqapp://app/index.html');
 }

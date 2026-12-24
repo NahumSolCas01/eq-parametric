@@ -116,11 +116,9 @@ const state = {
   library: [],
   history: [],
   database: null,
-  collapsedArtists: new Set(),
-  collapsedAlbums: new Set(),
-  selectedTrackIds: new Set(),
+  queue: null,
+  source: 'local',
   playlists: [],
-  playlistCreationActive: false,
   isInitialized: false,
   peakHoldEnabled: false,
   peakHoldValue: 0,
@@ -145,11 +143,11 @@ const bypassToggle = document.getElementById('bypassToggle');
 const playButton = document.getElementById('playButton');
 const stopButton = document.getElementById('stopButton');
 const demoButton = document.getElementById('demoButton');
-const loopPlaylistButton = document.getElementById('loopPlaylistButton');
-const loopTrackButton = document.getElementById('loopTrackButton');
 const eqViewButton = document.getElementById('eqViewButton');
 const libraryViewButton = document.getElementById('libraryViewButton');
 const settingsViewButton = document.getElementById('settingsViewButton');
+const youtubeViewButton = document.getElementById('youtubeViewButton');
+const nowPlayingCover = document.getElementById('nowPlayingCover');
 const audioFileInput = document.getElementById('audioFile');
 const folderInput = document.getElementById('folderInput');
 const playlistInput = document.getElementById('playlistInput');
@@ -162,18 +160,7 @@ const masterGainInput = document.getElementById('masterGain');
 const masterValueLabel = document.getElementById('masterValue');
 const peakHoldToggle = document.getElementById('peakHoldToggle');
 const lufsValueLabel = document.getElementById('lufsValue');
-const libraryBody = document.getElementById('libraryBody');
-const libraryCountLabel = document.getElementById('libraryCount');
-const historyCountLabel = document.getElementById('historyCount');
 const libraryStatusLabel = document.getElementById('libraryStatus');
-const libraryFolders = document.getElementById('libraryFolders');
-const playlistNameInput = document.getElementById('playlistNameInput');
-const createPlaylistButton = document.getElementById('createPlaylistButton');
-const playlistModeButton = document.getElementById('playlistModeButton');
-const cancelPlaylistButton = document.getElementById('cancelPlaylistButton');
-const playlistCreationForm = document.getElementById('playlistCreationForm');
-const selectedTrackCountLabel = document.getElementById('selectedTrackCount');
-const playlistList = document.getElementById('playlistList');
 const nowPlayingTitleLabel = document.getElementById('nowPlayingTitle');
 const nowPlayingPathLabel = document.getElementById('nowPlayingPath');
 const previousTrackButton = document.getElementById('previousTrackButton');
@@ -193,7 +180,7 @@ const playerMute = document.getElementById('playerMute');
 const playerVolume = document.getElementById('playerVolume');
 state.audioPlayer = audioPlayer;
 
-const AUDIO_EXTENSIONS = /\.(mp3|mp4|wav|aif|aiff|aifc|pcm|flac|alac|ogg|oga|m4a|aac|webm)$/i;
+const AUDIO_EXTENSIONS = /\.(mp3|mp4|wav|aif|aiff|aifc|pcm|flac|alac|ogg|oga|opus|m4a|aac|webm)$/i;
 const FFMPEG_AUDIO_EXTENSIONS = /\.(aif|aiff|aifc|alac|pcm)$/i;
 const PLAYLIST_EXTENSIONS = /\.(m3u|m3u8)$/i;
 const DATABASE_NAME = 'parametric-eq-library';
@@ -204,16 +191,6 @@ const bandCountValue = document.getElementById('bandCountValue');
 function dbToGain(value) {
   return Math.pow(10, value / 20);
 }
-async function playAlbum(track) {
-  const albumTracks = [...state.library]
-    .filter((item) => item.artist === track.artist && item.album === track.album && item.playable && item.file)
-    .sort((first, second) => first.sortOrder - second.sortOrder);
-  const firstTrack = albumTracks[0];
-  if (firstTrack) {
-    await playTrack(firstTrack.id);
-  }
-}
-
 function getNativeMediaPlugin() {
   return window.Capacitor?.isNativePlatform?.()
     ? window.Capacitor.Plugins?.MediaSession
@@ -237,9 +214,6 @@ function syncNativeMediaSession() {
     return;
   }
 
-  const playableTracks = getPlayableTracks();
-  const trackIndex = playableTracks.findIndex((item) => item.id === track.id);
-  const nextTrack = trackIndex >= 0 ? getNextTrackForAlbumFlow(track) : null;
   const position = Number.isFinite(audioPlayer.currentTime) ? Math.round(audioPlayer.currentTime * 1000) : 0;
   const duration = Number.isFinite(audioPlayer.duration) ? Math.round(audioPlayer.duration * 1000) : 0;
 
@@ -250,8 +224,8 @@ function syncNativeMediaSession() {
     playing: isPlaying,
     position,
     duration,
-    hasPrevious: trackIndex > 0 || playableTracks.length === 1,
-    hasNext: Boolean(nextTrack),
+    hasPrevious: Boolean(getPreviousTrack(track)),
+    hasNext: Boolean(getNextTrack(track)),
     repeatMode: state.repeatMode,
   }).catch((error) => {
     console.error('Unable to update the Android media session:', error);
@@ -277,10 +251,13 @@ function setupNativeMediaControls() {
   }
 
   try {
-    mediaPlugin.addListener('mediaAction', ({ action, position }) => {
+    mediaPlugin.addListener('mediaAction', ({ action, position, repeatMode }) => {
       switch (action) {
         case 'play':
-          togglePlayback();
+          useLocalSource();
+          if (audioPlayer.paused) {
+            togglePlayback();
+          }
           break;
         case 'pause':
           audioPlayer.pause();
@@ -295,11 +272,8 @@ function setupNativeMediaControls() {
         case 'next':
           navigateTrack(1);
           break;
-        case 'loopPlaylist':
-          setRepeatMode('playlist');
-          break;
-        case 'loopTrack':
-          setRepeatMode('track');
+        case 'repeatMode':
+          applyRepeatMode(repeatMode);
           break;
         case 'seekTo':
           if (Number.isFinite(position) && Number.isFinite(audioPlayer.duration)) {
@@ -335,7 +309,7 @@ function ensureAudioGraph() {
 
   state.audioContext = new AudioCtor();
   state.masterGain = state.audioContext.createGain();
-  state.masterGain.gain.value = 1;
+  state.masterGain.gain.value = dbToGain(Number(masterGainInput.value));
 
   state.analyser = state.audioContext.createAnalyser();
   state.analyser.fftSize = 8192;
@@ -489,6 +463,7 @@ function handleRangeInput(event) {
   }
 
   updateBandLabels();
+  sendYouTubeEqualizer();
 }
 
 function handleBandPowerToggle(event) {
@@ -505,6 +480,7 @@ function handleBandPowerToggle(event) {
     presetSelect.value = 'custom';
   }
   updateBandLabels();
+  sendYouTubeEqualizer();
 }
 
 function updateBandMeters() {
@@ -649,6 +625,7 @@ function resampleBands(sourceBands, count) {
 }
 
 function syncAudioFilters() {
+  sendYouTubeEqualizer();
   if (!state.audioContext || !state.filters.length) {
     return;
   }
@@ -794,6 +771,7 @@ function updateMasterDisplay() {
   if (state.masterGain) {
     state.masterGain.gain.value = dbToGain(value);
   }
+  sendYouTubeEqualizer();
 }
 
 function toggleBypass() {
@@ -802,6 +780,7 @@ function toggleBypass() {
   state.eqInput.gain.value = state.isBypassed ? 0 : 1;
   state.bypassInput.gain.value = state.isBypassed ? 1 : 0;
   bypassToggle.textContent = `Bypass: ${state.isBypassed ? 'On' : 'Off'}`;
+  sendYouTubeEqualizer();
 }
 
 function stopDemoTone() {
@@ -862,6 +841,7 @@ function stopPlayback() {
     player.currentTime = 0;
   }
 
+  pauseYouTube();
   stopDemoTone();
   clearNativeMediaSession();
 }
@@ -959,21 +939,29 @@ function getFolderName(relativePath, fallback) {
 function createTrackRecord(file, options = {}) {
   const relativePath = options.relativePath || file.webkitRelativePath || file.name;
   const parsedName = parseTrackName(file.name);
-  const album = normalizeGroupName(options.album || getFolderName(relativePath, 'SINGLE TRACKS'), 'SINGLE TRACKS');
+  const tags = options.tags || {};
+  const album = normalizeGroupName(options.album || tags.album || getFolderName(relativePath, 'SINGLE TRACKS'), 'SINGLE TRACKS');
   const hasFolder = relativePath.includes('/') || relativePath.includes('\\');
-  const artist = normalizeGroupName(options.artist || (hasFolder ? album : parsedName.artist), 'UNKNOWN ARTIST');
+  const artist = normalizeGroupName(
+    options.artist || tags.albumArtist || tags.artist || (hasFolder ? album : parsedName.artist),
+    'UNKNOWN ARTIST',
+  );
   return {
     id: options.id || crypto.randomUUID(),
     sourceKey: options.sourceKey || getTrackSourceKey(file, relativePath),
     artist,
     album,
-    title: options.title || parsedName.title,
+    title: options.title || tags.title || parsedName.title,
     fileName: options.fileName || file.name,
     relativePath,
     file: options.file !== undefined ? options.file : file,
     playable: Boolean(options.file !== undefined ? options.file : file),
     addedAt: options.addedAt || new Date().toISOString(),
     sortOrder: options.sortOrder ?? state.library.length,
+    trackNumber: tags.track ?? null,
+    duration: options.duration ?? null,
+    cover: options.cover || null,
+    tagsRead: Boolean(options.tags),
     playedCount: options.playedCount || 0,
     lastPlayedAt: options.lastPlayedAt || null,
   };
@@ -997,6 +985,7 @@ async function loadLibraryDatabase() {
     });
     await Promise.all(state.library.map((track) => databaseRequest('tracks', 'readwrite', (store) => store.put(track))));
     renderLibrary();
+    completeStoredTracks().catch((error) => console.error('Unable to read the stored tags:', error));
   } catch (error) {
     console.error('Unable to open local music database:', error);
     setLibraryStatus('The local database could not be opened in this browser.');
@@ -1077,118 +1066,36 @@ function getNextTrackForAlbumFlow(track) {
   return albumTracks[0] || null;
 }
 
+// The queue is set when music starts from a playlist, an artist or the song list.
+// Without one, playback follows the album flow.
+function getQueueTracks(track) {
+  if (!state.queue || !track || !state.queue.includes(track.id)) {
+    return null;
+  }
+  return state.queue
+    .map((trackId) => state.library.find((item) => item.id === trackId))
+    .filter((item) => item?.playable && item.file);
+}
+
+function getNextTrack(track) {
+  const queue = getQueueTracks(track);
+  if (!queue) {
+    return getNextTrackForAlbumFlow(track);
+  }
+  return queue[queue.findIndex((item) => item.id === track.id) + 1] || queue[0];
+}
+
+function getPreviousTrack(track) {
+  const tracks = getQueueTracks(track) || getPlayableTracks();
+  const index = tracks.findIndex((item) => item.id === track.id);
+  return tracks.length === 1 ? track : tracks[index - 1] || null;
+}
+
 function compareLibraryTracks(first, second) {
   return first.artist.localeCompare(second.artist)
     || first.album.localeCompare(second.album)
+    || (first.trackNumber && second.trackNumber ? first.trackNumber - second.trackNumber : 0)
     || first.sortOrder - second.sortOrder;
-}
-
-function getAlbumGroupKey(track) {
-  return `${track.artist}::${track.album}`;
-}
-
-function toggleArtistGroup(artist) {
-  if (state.collapsedArtists.has(artist)) {
-    state.collapsedArtists.delete(artist);
-  } else {
-    state.collapsedArtists.add(artist);
-  }
-  renderLibrary();
-}
-
-function toggleAlbumGroup(track) {
-  const groupKey = getAlbumGroupKey(track);
-  if (state.collapsedAlbums.has(groupKey)) {
-    state.collapsedAlbums.delete(groupKey);
-  } else {
-    state.collapsedAlbums.add(groupKey);
-  }
-  renderLibrary();
-}
-
-function updateSelectedTrackCount() {
-  if (selectedTrackCountLabel) {
-    selectedTrackCountLabel.textContent = `${state.selectedTrackIds.size} selected`;
-  }
-}
-
-function setPlaylistCreationMode(active) {
-  state.playlistCreationActive = active;
-  document.body.dataset.playlistMode = active ? 'active' : 'inactive';
-  playlistCreationForm.hidden = !active;
-  playlistModeButton.textContent = active ? 'Close Playlist Creator' : 'Create a Playlist';
-  playlistModeButton.setAttribute('aria-expanded', String(active));
-  if (!active) {
-    state.selectedTrackIds.clear();
-    playlistNameInput.value = '';
-  }
-  renderLibrary();
-}
-
-function toggleTrackSelection(trackId, selected) {
-  if (selected) {
-    state.selectedTrackIds.add(trackId);
-  } else {
-    state.selectedTrackIds.delete(trackId);
-  }
-  updateSelectedTrackCount();
-}
-
-function renderPlaylistList() {
-  if (!playlistList) {
-    return;
-  }
-
-  playlistList.innerHTML = '';
-  if (!state.playlists.length) {
-    const empty = document.createElement('span');
-    empty.className = 'playlist-empty';
-    empty.textContent = 'No saved playlists yet.';
-    playlistList.appendChild(empty);
-    return;
-  }
-
-  state.playlists.forEach((playlist) => {
-    const item = document.createElement('div');
-    item.className = 'playlist-item';
-    const name = document.createElement('strong');
-    name.textContent = playlist.name;
-    const count = document.createElement('span');
-    count.textContent = `${playlist.trackIds.length} tracks`;
-    item.append(name, count);
-    playlistList.appendChild(item);
-  });
-}
-
-async function createPlaylist() {
-  const name = playlistNameInput.value.trim();
-  if (!name) {
-    setLibraryStatus('Enter a name for the playlist first.');
-    playlistNameInput.focus();
-    return;
-  }
-  if (!state.selectedTrackIds.size) {
-    setLibraryStatus('Select at least one track to create a playlist.');
-    return;
-  }
-
-  const orderedTrackIds = [...state.library]
-    .sort(compareLibraryTracks)
-    .map((track) => track.id)
-    .filter((trackId) => state.selectedTrackIds.has(trackId));
-  const playlist = {
-    id: crypto.randomUUID(),
-    name,
-    trackIds: orderedTrackIds,
-    createdAt: new Date().toISOString(),
-  };
-  await databaseRequest('playlists', 'readwrite', (store) => store.put(playlist));
-  state.playlists.push(playlist);
-  state.selectedTrackIds.clear();
-  playlistNameInput.value = '';
-  renderPlaylistList();
-  renderLibrary();
-  setLibraryStatus(`Playlist "${name}" created.`);
 }
 
 function getTrackDisplayName(track) {
@@ -1200,7 +1107,7 @@ function updateNowPlaying(track) {
     nowPlayingTitleLabel.textContent = track ? getTrackDisplayName(track) : 'Nothing selected';
   }
   if (nowPlayingPathLabel) {
-    nowPlayingPathLabel.textContent = track ? `${track.artist} | ${track.album}` : 'Choose a track from your library';
+    nowPlayingPathLabel.textContent = track ? `${track.artist} \u00b7 ${track.album}` : 'Choose a track from your library';
   }
   if (vinylTitleLabel) {
     vinylTitleLabel.textContent = track ? getTrackDisplayName(track) : 'Nothing playing';
@@ -1210,6 +1117,7 @@ function updateNowPlaying(track) {
   }
   fitVinylText(vinylTitleLabel);
   fitVinylText(vinylArtistLabel);
+  paintCover(nowPlayingCover, track);
   updateTrackNavigation();
 }
 
@@ -1232,52 +1140,40 @@ function fitVinylText(textPath) {
 }
 
 function updateTrackNavigation() {
-  const playableTracks = getPlayableTracks();
-  const currentIndex = playableTracks.findIndex((track) => track.id === state.currentTrackId);
-  const currentTrack = currentIndex >= 0 ? playableTracks[currentIndex] : null;
-  const isSingleTrackQueue = playableTracks.length === 1 && currentTrack;
-  const previousTrack = currentIndex > 0
-    ? playableTracks[currentIndex - 1]
-    : isSingleTrackQueue ? currentTrack : null;
-  const nextTrack = currentTrack ? getNextTrackForAlbumFlow(currentTrack) : playableTracks[0];
+  const currentTrack = state.library.find((track) => track.id === state.currentTrackId && track.file);
+  const previousTrack = currentTrack ? getPreviousTrack(currentTrack) : null;
+  const nextTrack = currentTrack ? getNextTrack(currentTrack) : getPlayableTracks()[0];
 
-  if (previousTrackNameLabel) {
-    previousTrackNameLabel.textContent = previousTrack ? getTrackDisplayName(previousTrack) : 'No previous track';
-  }
-  if (nextTrackNameLabel) {
-    nextTrackNameLabel.textContent = nextTrack ? getTrackDisplayName(nextTrack) : 'No next track';
-  }
-  if (previousTrackButton) {
-    previousTrackButton.disabled = !previousTrack;
-    const previousLabel = isSingleTrackQueue ? 'Restart current track' : 'Previous track';
-    previousTrackButton.setAttribute('aria-label', previousLabel);
-    previousTrackButton.title = previousLabel;
-  }
-  if (nextTrackButton) {
-    nextTrackButton.disabled = !nextTrack;
-  }
+  previousTrackNameLabel.textContent = previousTrack ? getTrackDisplayName(previousTrack) : 'No previous track';
+  nextTrackNameLabel.textContent = nextTrack ? getTrackDisplayName(nextTrack) : 'No next track';
+  previousTrackButton.disabled = !previousTrack;
+  const previousLabel = previousTrack && previousTrack === currentTrack ? 'Restart current track' : 'Previous track';
+  previousTrackButton.setAttribute('aria-label', previousLabel);
+  previousTrackButton.title = previousLabel;
+  nextTrackButton.disabled = !nextTrack;
 }
 
 async function navigateTrack(direction) {
-  const playableTracks = getPlayableTracks();
-  const currentIndex = playableTracks.findIndex((track) => track.id === state.currentTrackId);
-  const currentTrack = currentIndex >= 0 ? playableTracks[currentIndex] : null;
-  if (direction < 0 && currentTrack && playableTracks.length === 1) {
-    audioPlayer.currentTime = 0;
-    updatePlayerTime();
+  const currentTrack = state.library.find((track) => track.id === state.currentTrackId && track.file);
+  if (!currentTrack) {
+    const firstTrack = getPlayableTracks()[0];
+    if (direction > 0 && firstTrack) {
+      await playTrack(firstTrack.id);
+    }
     return;
   }
-  const targetTrack = direction > 0 && currentTrack
-    ? getNextTrackForAlbumFlow(currentTrack)
-    : playableTracks[currentIndex + direction];
-  if (targetTrack) {
+  const targetTrack = direction > 0 ? getNextTrack(currentTrack) : getPreviousTrack(currentTrack);
+  if (targetTrack === currentTrack && direction < 0) {
+    audioPlayer.currentTime = 0;
+    updatePlayerTime();
+  } else if (targetTrack) {
     await playTrack(targetTrack.id);
   }
 }
 
 function handleTrackEnded() {
   const currentTrack = state.library.find((track) => track.id === state.currentTrackId);
-  const albumTracks = currentTrack ? getAlbumTracks(currentTrack) : [];
+  const albumTracks = currentTrack ? getQueueTracks(currentTrack) || getAlbumTracks(currentTrack) : [];
   const currentIndex = currentTrack ? albumTracks.findIndex((track) => track.id === currentTrack.id) : -1;
 
   if (currentTrack && state.repeatMode === 'track') {
@@ -1299,7 +1195,7 @@ function handleTrackEnded() {
   audioPlayer.pause();
   if (currentTrack) {
     updateNowPlaying(currentTrack);
-    setLibraryStatus(`Stopped after ${currentTrack.title}. Press Next to continue the album flow.`);
+    setLibraryStatus(`Stopped after ${currentTrack.title}. Press Next to continue.`);
   }
 }
 
@@ -1313,226 +1209,30 @@ async function playAlbum(track) {
   }
 }
 
-function setView(view) {
-  setUiHidden(false);
-  document.body.dataset.view = view;
-  const viewButtons = { eq: eqViewButton, library: libraryViewButton, settings: settingsViewButton };
-  Object.entries(viewButtons).forEach(([name, button]) => {
-    button.classList.toggle('active', name === view);
-    button.setAttribute('aria-pressed', String(name === view));
-  });
+async function readTrackDetails(sourceFile, playableFile) {
+  const { picture, ...tags } = await audioMetadata.read(sourceFile);
+  return {
+    tags,
+    cover: await audioMetadata.createCover(picture),
+    duration: await audioMetadata.readDuration(playableFile),
+  };
 }
 
-function setupViewNavigation() {
-  eqViewButton.addEventListener('click', () => setView('eq'));
-  libraryViewButton.addEventListener('click', () => setView('library'));
-  settingsViewButton.addEventListener('click', () => setView('settings'));
-
-  previousTrackButton.addEventListener('click', () => navigateTrack(-1));
-  nextTrackButton.addEventListener('click', () => navigateTrack(1));
-  setView('eq');
-}
-
-function renderLibrary() {
-  if (!libraryBody) {
-    return;
+// Tracks saved by earlier versions get their cover and length, and keep the names
+// they already had in the library.
+async function completeStoredTracks() {
+  const pending = state.library.filter((track) => track.file && !track.tagsRead);
+  for (const track of pending) {
+    const details = await readTrackDetails(track.file, track.file);
+    track.cover = track.cover || details.cover;
+    track.duration = track.duration || details.duration;
+    track.tagsRead = true;
+    await databaseRequest('tracks', 'readwrite', (store) => store.put(track));
   }
-
-  libraryBody.innerHTML = '';
-  renderPlaylistList();
-  updateSelectedTrackCount();
-  if (libraryFolders) {
-    libraryFolders.innerHTML = '';
-    const folders = [...new Set(state.library.map((track) => track.album).filter(Boolean))];
-    folders.forEach((folder) => {
-      const folderTag = document.createElement('span');
-      folderTag.className = 'folder-tag';
-      folderTag.textContent = folder;
-      libraryFolders.appendChild(folderTag);
-    });
-  }
-  const sortedTracks = [...state.library].sort(compareLibraryTracks);
-
-  sortedTracks.forEach((track, index) => {
-    const previousTrack = sortedTracks[index - 1];
-    if (!previousTrack || previousTrack.artist !== track.artist) {
-      const artistRow = document.createElement('tr');
-      artistRow.className = 'library-group-row artist-group-row';
-      const artistCell = document.createElement('td');
-      artistCell.colSpan = 8;
-      const artistButton = document.createElement('button');
-      artistButton.className = 'group-toggle artist-toggle';
-      artistButton.type = 'button';
-      artistButton.textContent = `${state.collapsedArtists.has(track.artist) ? '\u25b6' : '\u25bc'} ARTIST: ${track.artist}`;
-      artistButton.setAttribute('aria-expanded', String(!state.collapsedArtists.has(track.artist)));
-      artistButton.addEventListener('click', () => toggleArtistGroup(track.artist));
-      artistCell.appendChild(artistButton);
-      artistRow.appendChild(artistCell);
-      libraryBody.appendChild(artistRow);
-    }
-    if (!previousTrack || previousTrack.artist !== track.artist || previousTrack.album !== track.album) {
-      const albumRow = document.createElement('tr');
-      albumRow.className = 'library-group-row album-group-row';
-      const albumCell = document.createElement('td');
-      albumCell.colSpan = 8;
-      const albumButton = document.createElement('button');
-      albumButton.className = 'group-toggle album-toggle';
-      albumButton.type = 'button';
-      const albumCollapsed = state.collapsedArtists.has(track.artist) || state.collapsedAlbums.has(getAlbumGroupKey(track));
-      albumButton.textContent = `${albumCollapsed ? '\u25b6' : '\u25bc'} ALBUM / FOLDER: ${track.album}`;
-      albumButton.setAttribute('aria-expanded', String(!albumCollapsed));
-      albumButton.addEventListener('click', () => toggleAlbumGroup(track));
-      albumCell.appendChild(albumButton);
-      const albumPlayButton = document.createElement('button');
-      albumPlayButton.className = 'group-play-button';
-      albumPlayButton.type = 'button';
-      albumPlayButton.textContent = '\u25b6 Play album';
-      albumPlayButton.title = `Play ${track.album}`;
-      albumPlayButton.addEventListener('click', (event) => {
-        event.stopPropagation();
-        playAlbum(track);
-      });
-      albumCell.appendChild(albumPlayButton);
-      albumRow.hidden = state.collapsedArtists.has(track.artist);
-      albumRow.appendChild(albumCell);
-      libraryBody.appendChild(albumRow);
-    }
-    const row = document.createElement('tr');
-    row.dataset.trackId = track.id;
-    row.className = track.playable ? 'library-row playable' : 'library-row';
-    if (state.collapsedArtists.has(track.artist) || state.collapsedAlbums.has(getAlbumGroupKey(track))) {
-      row.hidden = true;
-    }
-
-      const selectionCell = document.createElement('td');
-      selectionCell.className = 'selection-cell playlist-selection-column';
-      const selectionInput = document.createElement('input');
-      selectionInput.type = 'checkbox';
-      selectionInput.checked = state.selectedTrackIds.has(track.id);
-      selectionInput.setAttribute('aria-label', `Select ${track.title}`);
-      selectionInput.addEventListener('click', (event) => event.stopPropagation());
-      selectionInput.addEventListener('change', () => toggleTrackSelection(track.id, selectionInput.checked));
-      selectionCell.appendChild(selectionInput);
-      row.appendChild(selectionCell);
-
-    const orderCell = document.createElement('td');
-    orderCell.className = 'order-cell';
-    const orderLabel = document.createElement('span');
-    orderLabel.textContent = String(index + 1);
-    orderCell.appendChild(orderLabel);
-    [-1, 1].forEach((direction) => {
-      const orderButton = document.createElement('button');
-      orderButton.className = 'order-button';
-      orderButton.type = 'button';
-      orderButton.textContent = direction < 0 ? '\u2191' : '\u2193';
-      orderButton.title = direction < 0 ? 'Move up' : 'Move down';
-      orderButton.disabled = direction < 0 ? index === 0 : index === sortedTracks.length - 1;
-      orderButton.addEventListener('click', (event) => {
-        event.stopPropagation();
-          moveTrack(track.id, direction);
-      });
-      orderCell.appendChild(orderButton);
-    });
-    row.appendChild(orderCell);
-
-    [
-      { value: track.artist, field: 'artist' },
-      { value: track.album, field: 'album' },
-      { value: track.title, field: 'title' },
-      { value: track.fileName },
-      { value: track.playedCount ? String(track.playedCount) : '-' },
-    ].forEach(({ value, field }) => {
-      const cell = document.createElement('td');
-      if (field) {
-        const input = document.createElement('input');
-        input.className = 'library-edit-input';
-        input.type = 'text';
-        input.value = value || '';
-        input.setAttribute('aria-label', field === 'artist' ? 'Artist' : field === 'album' ? 'Album or folder' : 'Song name');
-        input.addEventListener('click', (event) => event.stopPropagation());
-        input.addEventListener('change', () => updateTrackField(track.id, field, input.value));
-        cell.appendChild(input);
-      } else {
-        cell.textContent = value || '-';
-      }
-      row.appendChild(cell);
-    });
-
-    const playCell = document.createElement('td');
-    playCell.className = 'track-play-cell';
-    const trackPlayButton = document.createElement('button');
-    trackPlayButton.className = 'track-play-button';
-    trackPlayButton.type = 'button';
-    trackPlayButton.textContent = '\u25b6';
-    trackPlayButton.title = `Play ${track.title}`;
-    trackPlayButton.setAttribute('aria-label', `Play ${track.title}`);
-    trackPlayButton.disabled = !track.playable;
-    trackPlayButton.addEventListener('click', (event) => {
-      event.stopPropagation();
-      playTrack(track.id);
-    });
-    playCell.appendChild(trackPlayButton);
-    row.appendChild(playCell);
-
-    if (track.playable) {
-      row.title = 'Click to play';
-      row.addEventListener('click', () => playTrack(track.id));
-    }
-    libraryBody.appendChild(row);
-  });
-
-  if (libraryCountLabel) {
-    libraryCountLabel.textContent = `${state.library.length} track${state.library.length === 1 ? '' : 's'}`;
-  }
-  if (historyCountLabel) {
-    historyCountLabel.textContent = `${state.history.length} played`;
-  }
-  updateTrackNavigation();
-}
-
-async function updateTrackField(trackId, field, value) {
-  const track = state.library.find((item) => item.id === trackId);
-  const nextValue = ['artist', 'album'].includes(field)
-    ? normalizeGroupName(value, '')
-    : value.trim();
-  if (!track || !nextValue || !['artist', 'album', 'title'].includes(field)) {
+  if (pending.length) {
     renderLibrary();
-    return;
+    updateNowPlaying(state.library.find((track) => track.id === state.currentTrackId));
   }
-
-  const matchingTracks = ['artist', 'album'].includes(field)
-    ? state.library.filter((item) => normalizeGroupName(item[field], '') === normalizeGroupName(track[field], ''))
-    : [track];
-  matchingTracks.forEach((item) => {
-    item[field] = nextValue;
-  });
-  await Promise.all(matchingTracks.map((item) => databaseRequest('tracks', 'readwrite', (store) => store.put(item))));
-  const currentTrack = state.library.find((item) => item.id === state.currentTrackId);
-  if (currentTrack) {
-    updateNowPlaying(currentTrack);
-  }
-  renderLibrary();
-  const fieldLabel = field === 'artist' ? 'Artist' : field === 'album' ? 'Album / Folder' : 'Song name';
-  const groupLabel = matchingTracks.length > 1 ? ` (${matchingTracks.length} tracks)` : '';
-  setLibraryStatus(`${fieldLabel} updated${groupLabel}.`);
-}
-
-async function moveTrack(trackId, direction) {
-  const orderedTracks = [...state.library].sort(compareLibraryTracks);
-  const currentIndex = orderedTracks.findIndex((track) => track.id === trackId);
-  const targetIndex = currentIndex + direction;
-  if (currentIndex < 0 || targetIndex < 0 || targetIndex >= orderedTracks.length) {
-    return;
-  }
-
-  [orderedTracks[currentIndex], orderedTracks[targetIndex]] = [orderedTracks[targetIndex], orderedTracks[currentIndex]];
-  orderedTracks.forEach((track, index) => {
-    track.sortOrder = index;
-  });
-  state.library = orderedTracks;
-  await Promise.all(state.library.map((track) => databaseRequest('tracks', 'readwrite', (store) => store.put(track))));
-  renderLibrary();
-  setLibraryStatus('Library order updated.');
 }
 
 async function addFilesToLibrary(files) {
@@ -1554,6 +1254,7 @@ async function addFilesToLibrary(files) {
         fileName: file.name,
         relativePath,
         sourceKey: getTrackSourceKey(file, relativePath),
+        ...await readTrackDetails(file, playableFile),
       }));
     } catch (error) {
       console.error(`Unable to decode ${file.name}:`, error);
@@ -1646,6 +1347,7 @@ async function addZipToLibrary(zipFile) {
           fileName,
           relativePath: entry.name,
           sourceKey: `zip:${zipFile.name}|${zipFile.lastModified}|${entry.name}`,
+          ...await readTrackDetails(sourceFile, playableFile),
         }));
         added += state.library.length > before ? 1 : 0;
       } catch (error) {
@@ -1768,7 +1470,10 @@ async function recordTrackPlayback(track) {
   };
   await databaseRequest('history', 'readwrite', (store) => store.add(historyEntry));
   state.history.push(historyEntry);
-  renderLibrary();
+  if (!track.duration && Number.isFinite(audioPlayer.duration)) {
+    track.duration = audioPlayer.duration;
+  }
+  updateLibraryPlayingState();
 }
 
 function setupAudioInput() {
@@ -1811,34 +1516,46 @@ function setupAudioInput() {
     }
   });
   // Lets skins animate while music plays (e.g. the spinning record in Analog).
-  audioPlayer.addEventListener('play', () => document.body.classList.add('is-playing'));
+  audioPlayer.addEventListener('play', () => {
+    useLocalSource();
+    showPlaying(true);
+    updateLibraryPlayingState();
+  });
   ['pause', 'ended', 'emptied'].forEach((eventName) => {
-    audioPlayer.addEventListener(eventName, () => document.body.classList.remove('is-playing'));
+    audioPlayer.addEventListener(eventName, () => {
+      if (state.source === 'local') {
+        showPlaying(false);
+      }
+      updateLibraryPlayingState();
+    });
   });
 }
 
 function updateRepeatButtons() {
-  const repeatButtons = [
-    { button: loopPlaylistButton, mode: 'playlist', label: 'Loop album' },
-    { button: loopTrackButton, mode: 'track', label: 'Loop current track' },
-  ];
-  repeatButtons.forEach(({ button, mode, label }) => {
-    const active = state.repeatMode === mode;
+  const labels = { playlist: 'Loop album', track: 'Loop current track' };
+  document.querySelectorAll('[data-repeat]').forEach((button) => {
+    const label = labels[button.dataset.repeat];
+    const active = state.repeatMode === button.dataset.repeat;
     button.setAttribute('aria-pressed', String(active));
     button.setAttribute('aria-label', active ? `${label} on` : label);
     button.title = `${label}: ${active ? 'On' : 'Off'}`;
   });
 }
 
-function setRepeatMode(mode) {
-  state.repeatMode = state.repeatMode === mode ? 'off' : mode;
+// A single value holds the mode, so both loops can never be on together.
+function applyRepeatMode(mode) {
+  state.repeatMode = ['playlist', 'track'].includes(mode) ? mode : 'off';
   updateRepeatButtons();
+  updateTrackNavigation();
   syncNativeMediaSession();
 }
 
 function setupRepeatControls() {
-  loopPlaylistButton.addEventListener('click', () => setRepeatMode('playlist'));
-  loopTrackButton.addEventListener('click', () => setRepeatMode('track'));
+  document.querySelectorAll('[data-repeat]').forEach((button) => {
+    button.addEventListener('click', () => {
+      applyRepeatMode(state.repeatMode === button.dataset.repeat ? 'off' : button.dataset.repeat);
+    });
+  });
   updateRepeatButtons();
 }
 
@@ -2100,6 +1817,10 @@ function formatTime(seconds) {
 }
 
 async function togglePlayback() {
+  if (state.source === 'youtube') {
+    await toggleYouTube();
+    return;
+  }
   if (!audioPlayer.src) {
     await playCurrentAudio();
     return;
@@ -2120,16 +1841,22 @@ async function togglePlayback() {
 }
 
 function updatePlayerTime() {
-  const duration = audioPlayer.duration;
+  if (state.source === 'youtube') {
+    return;
+  }
+  showPlayerTime(audioPlayer.currentTime, audioPlayer.duration);
+}
+
+function showPlayerTime(currentTime, duration) {
   playerDuration.textContent = formatTime(duration);
   const progress = Number.isFinite(duration) && duration > 0
-    ? Math.max(0, Math.min(100, (audioPlayer.currentTime / duration) * 100))
+    ? Math.max(0, Math.min(100, (currentTime / duration) * 100))
     : 0;
   playerSeek.style.setProperty('--seek-progress', `${progress}%`);
   if (!playerSeek.matches(':active')) {
-    playerCurrent.textContent = formatTime(audioPlayer.currentTime);
+    playerCurrent.textContent = formatTime(currentTime);
     playerSeek.value = Number.isFinite(duration) && duration > 0
-      ? String(Math.round((audioPlayer.currentTime / duration) * 1000))
+      ? String(Math.round((currentTime / duration) * 1000))
       : '0';
   }
 }
@@ -2142,18 +1869,30 @@ function updatePlayerVolume() {
   playerVolume.value = String(audioPlayer.muted ? 0 : audioPlayer.volume);
 }
 
+function getPlayingDuration() {
+  return state.source === 'youtube' ? getYouTubeDuration() : audioPlayer.duration;
+}
+
+function showPlaying(playing) {
+  document.body.classList.toggle('is-playing', playing);
+  playerToggle.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  playerToggle.title = playing ? 'Pause' : 'Play';
+}
+
 function setupPlayerBar() {
   playerToggle.addEventListener('click', togglePlayback);
 
   playerSeek.addEventListener('input', () => {
-    const duration = audioPlayer.duration;
+    const duration = getPlayingDuration();
     if (Number.isFinite(duration)) {
       playerCurrent.textContent = formatTime((Number(playerSeek.value) / 1000) * duration);
     }
   });
   playerSeek.addEventListener('change', () => {
-    const duration = audioPlayer.duration;
-    if (Number.isFinite(duration) && duration > 0) {
+    const duration = getPlayingDuration();
+    if (state.source === 'youtube') {
+      seekYouTube((Number(playerSeek.value) / 1000) * duration);
+    } else if (Number.isFinite(duration) && duration > 0) {
       audioPlayer.currentTime = (Number(playerSeek.value) / 1000) * duration;
     }
   });
@@ -2176,14 +1915,6 @@ function setupPlayerBar() {
   ['timeupdate', 'durationchange', 'loadedmetadata', 'emptied'].forEach((eventName) => {
     audioPlayer.addEventListener(eventName, updatePlayerTime);
   });
-  audioPlayer.addEventListener('play', () => {
-    playerToggle.setAttribute('aria-label', 'Pause');
-    playerToggle.title = 'Pause';
-  });
-  audioPlayer.addEventListener('pause', () => {
-    playerToggle.setAttribute('aria-label', 'Play');
-    playerToggle.title = 'Play';
-  });
   audioPlayer.addEventListener('volumechange', updatePlayerVolume);
   updatePlayerTime();
   updatePlayerVolume();
@@ -2193,6 +1924,37 @@ function setupPlayerBar() {
 // Hide panel mode (Beta 4.0): only the top navigation stays visible, the
 // lights fill the screen and a record shows what is playing.
 // ---------------------------------------------------------------------------
+
+function setView(view) {
+  setUiHidden(false);
+  document.body.dataset.view = view;
+  const viewButtons = {
+    eq: eqViewButton,
+    library: libraryViewButton,
+    youtube: youtubeViewButton,
+    settings: settingsViewButton,
+  };
+  Object.entries(viewButtons).forEach(([name, button]) => {
+    button.classList.toggle('active', name === view);
+    button.setAttribute('aria-pressed', String(name === view));
+  });
+  window.scrollTo(0, 0);
+  handleYouTubeView(view === 'youtube');
+  if (view === 'library') {
+    renderLibrary();
+    syncDownloads();
+  }
+}
+
+function setupViewNavigation() {
+  eqViewButton.addEventListener('click', () => setView('eq'));
+  libraryViewButton.addEventListener('click', () => setView('library'));
+  youtubeViewButton.addEventListener('click', () => setView('youtube'));
+  settingsViewButton.addEventListener('click', () => setView('settings'));
+  previousTrackButton.addEventListener('click', () => navigateTrack(-1));
+  nextTrackButton.addEventListener('click', () => navigateTrack(1));
+  setView('eq');
+}
 
 function setUiHidden(hidden) {
   document.body.classList.toggle('ui-hidden', hidden);
@@ -2795,21 +2557,15 @@ function init() {
   setupBandCountSetting();
   renderBands();
   setupViewNavigation();
-  createPlaylistButton.addEventListener('click', createPlaylist);
-  playlistModeButton.addEventListener('click', () => setPlaylistCreationMode(!state.playlistCreationActive));
-  cancelPlaylistButton.addEventListener('click', () => setPlaylistCreationMode(false));
-  setPlaylistCreationMode(false);
+  setupLibrary();
   setupThemeSelector();
   setupPresetSelector();
   setupAudioInput();
-  loadLibraryDatabase();
+  setupYouTube();
+  loadLibraryDatabase().then(setupDownloads);
 
   masterGainInput.addEventListener('input', () => {
-    if (state.audioContext) {
-      updateMasterDisplay();
-      return;
-    }
-    masterValueLabel.textContent = formatDb(Number(masterGainInput.value));
+    updateMasterDisplay();
   });
 
   bypassToggle.addEventListener('click', toggleBypass);
@@ -2827,4 +2583,6 @@ function init() {
   masterValueLabel.textContent = formatDb(Number(masterGainInput.value));
 }
 
-init();
+// library.js, youtube.js and downloads.js are loaded after this file.
+document.addEventListener('DOMContentLoaded', init);
+

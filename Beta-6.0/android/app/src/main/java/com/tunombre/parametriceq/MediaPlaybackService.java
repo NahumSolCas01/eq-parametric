@@ -16,6 +16,7 @@ import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.SystemClock;
 
 public class MediaPlaybackService extends Service {
     static final String ACTION_UPDATE = "com.tunombre.parametriceq.UPDATE_MEDIA_SESSION";
@@ -45,6 +46,7 @@ public class MediaPlaybackService extends Service {
     private String artist = "";
     private String album = "";
     private long position;
+    private long positionUpdatedAt = SystemClock.elapsedRealtime();
     private long duration;
     private boolean playing;
     private boolean hasPrevious;
@@ -60,6 +62,11 @@ public class MediaPlaybackService extends Service {
         super.onCreate();
         createNotificationChannel();
         artwork = createArtwork();
+        createSession();
+    }
+
+    private void createSession() {
+        metadataPublished = false;
         mediaSession = new MediaSession(this, "Parametric EQ");
         mediaSession.setCallback(new MediaSession.Callback() {
             @Override
@@ -95,9 +102,9 @@ public class MediaPlaybackService extends Service {
             @Override
             public void onCustomAction(String action, Bundle extras) {
                 if (ACTION_LOOP_PLAYLIST.equals(action)) {
-                    MediaSessionPlugin.dispatchMediaAction("loopPlaylist", position);
+                    toggleRepeatMode("playlist");
                 } else if (ACTION_LOOP_TRACK.equals(action)) {
-                    MediaSessionPlugin.dispatchMediaAction("loopTrack", position);
+                    toggleRepeatMode("track");
                 }
             }
         });
@@ -153,12 +160,16 @@ public class MediaPlaybackService extends Service {
         }
         boolean durationWasChanged = duration != updatedDuration;
         boolean repeatModeChanged = !repeatMode.equals(updatedRepeatMode);
-        boolean displayedPositionChanged = position / 1000L != updatedPosition / 1000L;
+        // From Android 11 on the system draws the progress bar from the session, so
+        // the notification is only reposted every second for its text on older versions.
+        boolean displayedPositionChanged = Build.VERSION.SDK_INT < Build.VERSION_CODES.R &&
+            position / 1000L != updatedPosition / 1000L;
         title = updatedTitle;
         artist = updatedArtist;
         album = updatedAlbum;
         playing = intent.getBooleanExtra(EXTRA_PLAYING, false);
         position = updatedPosition;
+        positionUpdatedAt = SystemClock.elapsedRealtime();
         duration = updatedDuration;
         hasPrevious = intent.getBooleanExtra(EXTRA_HAS_PREVIOUS, false);
         hasNext = intent.getBooleanExtra(EXTRA_HAS_NEXT, false);
@@ -168,6 +179,10 @@ public class MediaPlaybackService extends Service {
     }
 
     private void publishSession(boolean notificationChanged) {
+        // A song can start before Android has finished stopping a cleared service.
+        if (mediaSession == null) {
+            createSession();
+        }
         if (metadataChanged || !metadataPublished) {
             MediaMetadata.Builder metadata = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
@@ -193,16 +208,16 @@ public class MediaPlaybackService extends Service {
         }
         PlaybackState state = new PlaybackState.Builder()
             .setActions(actions)
-            .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position, playing ? 1f : 0f)
+            .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position, playing ? 1f : 0f, positionUpdatedAt)
             .addCustomAction(new PlaybackState.CustomAction.Builder(
                 ACTION_LOOP_PLAYLIST,
                 repeatMode.equals("playlist") ? "Loop album on" : "Loop album",
-                R.drawable.ic_loop_all
+                loopPlaylistIcon()
             ).build())
             .addCustomAction(new PlaybackState.CustomAction.Builder(
                 ACTION_LOOP_TRACK,
                 repeatMode.equals("track") ? "Repeat track on" : "Repeat track",
-                R.drawable.ic_loop_track
+                loopTrackIcon()
             ).build())
             .build();
         mediaSession.setPlaybackState(state);
@@ -230,7 +245,9 @@ public class MediaPlaybackService extends Service {
             .setLargeIcon(artwork)
             .setContentTitle(title)
             .setContentText(artist)
-            .setSubText(formatTime(position) + " / " + formatTime(duration))
+            .setSubText(Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+                ? formatTime(position) + " / " + formatTime(duration)
+                : null)
             .setContentInfo(album)
             .setContentIntent(openApp)
             .setCategory(Notification.CATEGORY_TRANSPORT)
@@ -263,14 +280,14 @@ public class MediaPlaybackService extends Service {
         }
         addAction(
             builder,
-            R.drawable.ic_loop_all,
+            loopPlaylistIcon(),
             repeatMode.equals("playlist") ? "Loop album on" : "Loop album",
             ACTION_LOOP_PLAYLIST,
             5
         );
         addAction(
             builder,
-            R.drawable.ic_loop_track,
+            loopTrackIcon(),
             repeatMode.equals("track") ? "Repeat track on" : "Repeat track",
             ACTION_LOOP_TRACK,
             6
@@ -320,14 +337,32 @@ public class MediaPlaybackService extends Service {
         } else if (ACTION_NEXT.equals(action)) {
             MediaSessionPlugin.dispatchMediaAction("next", position);
         } else if (ACTION_LOOP_PLAYLIST.equals(action)) {
-            MediaSessionPlugin.dispatchMediaAction("loopPlaylist", position);
+            toggleRepeatMode("playlist");
         } else if (ACTION_LOOP_TRACK.equals(action)) {
-            MediaSessionPlugin.dispatchMediaAction("loopTrack", position);
+            toggleRepeatMode("track");
         } else if (ACTION_DISMISS.equals(action)) {
             MediaSessionPlugin.dispatchMediaAction("dismiss", position);
             clearSession();
             stopSelf();
         }
+    }
+
+    // One field holds the mode, so album loop and track loop can never both be on.
+    // The controls are redrawn right away; the web app is then told the exact mode.
+    private void toggleRepeatMode(String mode) {
+        repeatMode = repeatMode.equals(mode) ? "off" : mode;
+        MediaSessionPlugin.dispatchRepeatMode(repeatMode);
+        if (mediaSession != null) {
+            publishSession(true);
+        }
+    }
+
+    private int loopPlaylistIcon() {
+        return repeatMode.equals("playlist") ? R.drawable.ic_loop_all_on : R.drawable.ic_loop_all;
+    }
+
+    private int loopTrackIcon() {
+        return repeatMode.equals("track") ? R.drawable.ic_loop_track_on : R.drawable.ic_loop_track;
     }
 
     private String formatTime(long millis) {

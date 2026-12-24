@@ -1,6 +1,6 @@
 {
   "name": "parametric-eq",
-  "version": "4.0.0",
+  "version": "6.0.0",
   "private": true,
   "description": "10-band parametric equalizer",
   "productName": "Parametric EQ",
@@ -12,7 +12,8 @@
     "android:open": "cap open android",
     "android:sync": "npm run sync:web && cap sync android",
     "android:debug": "npm run android:sync && cd android && gradlew.bat assembleDebug",
-    "dist:win": "npm run sync:web && node scripts/build-portable.mjs"
+    "dist:win": "node scripts/build-portable.mjs",
+    "start": "npm run sync:web && electron ."
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",

@@ -2,28 +2,42 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Parametric EQ Beta 4.0</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Parametric EQ Beta 6.0</title>
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./themes.css" />
+    <link rel="stylesheet" href="./library.css" />
   </head>
   <body>
     <canvas id="backgroundLights" class="background-lights" aria-hidden="true"></canvas>
     <canvas id="lightsOverlay" class="lights-overlay" aria-hidden="true"></canvas>
     <div class="app-shell">
+      <nav class="view-nav" aria-label="Application views">
+        <button id="eqViewButton" class="view-button active" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3h2v9H7zM7 16h2v5H7zM5 12h6v3H5zM15 3h2v3h-2zM15 10h2v11h-2zM13 7h6v3h-6z"/></svg>
+          <span>EQ</span>
+        </button>
+        <button id="libraryViewButton" class="view-button" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h2v16H4zM8 4h2v16H8zM13.1 4.6l1.9-.6 5 15.3-1.9.6z"/></svg>
+          <span>Library</span>
+        </button>
+        <button id="youtubeViewButton" class="view-button" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z"/></svg>
+          <span>YouTube</span>
+        </button>
+        <button id="settingsViewButton" class="view-button" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-1.7-1L15 3.5h-4L10.6 6a7.3 7.3 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.3 7.3 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.3 7.3 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
       <header class="topbar">
         <div>
-          <p class="eyebrow">Beta 4.0 | Audio processor</p>
+          <p class="eyebrow">Beta 6.0 | Audio processor</p>
           <h1>Parametric EQ 10 Band</h1>
         </div>
 
         <div class="toolbar">
-          <nav class="view-nav" aria-label="Application views">
-            <button id="eqViewButton" class="view-button active" type="button">EQ</button>
-            <button id="libraryViewButton" class="view-button" type="button">Library</button>
-            <button id="settingsViewButton" class="view-button" type="button">Settings</button>
-          </nav>
-
           <label class="preset-wrap" for="themeSelect">
             <span>Skin</span>
             <select id="themeSelect">
@@ -89,11 +103,11 @@
       <section class="transport-panel">
         <button id="playButton" type="button" class="primary-btn">Play</button>
         <button id="stopButton" type="button" class="ghost-btn">Stop</button>
-        <button id="loopPlaylistButton" class="ghost-btn loop-mode-button" type="button" aria-label="Loop album" aria-pressed="false" title="Repeat the album continuously">
+        <button id="loopPlaylistButton" data-repeat="playlist" class="ghost-btn loop-mode-button" type="button" aria-label="Loop album" aria-pressed="false" title="Repeat the album continuously">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11v3l4-4-4-4v3H5v8h2V7zm10 10H6v-3l-4 4 4 4v-3h13v-8h-2v6z"/></svg>
           <span>Loop</span>
         </button>
-        <button id="loopTrackButton" class="ghost-btn loop-mode-button" type="button" aria-label="Loop current track" aria-pressed="false" title="Repeat the current track continuously">
+        <button id="loopTrackButton" data-repeat="track" class="ghost-btn loop-mode-button" type="button" aria-label="Loop current track" aria-pressed="false" title="Repeat the current track continuously">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11v3l4-4-4-4v3H5v8h2V7zm10 10H6v-3l-4 4 4 4v-3h13v-8h-2v6z"/><path d="M12 14h1v-5h-3v1h2z"/></svg>
           <span>Loop ∞</span>
         </button>
@@ -119,7 +133,9 @@
         </div>
       </div>
 
+      <div class="player-dock">
       <div class="now-playing" aria-live="polite">
+        <span id="nowPlayingCover" class="cover now-playing-cover" aria-hidden="true"></span>
         <div class="now-playing-copy">
           <span class="section-kicker">Now playing</span>
           <strong id="nowPlayingTitle">Nothing selected</strong>
@@ -143,110 +159,77 @@
         <span id="playerCurrent" class="player-time">0:00</span>
         <input id="playerSeek" class="player-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek" />
         <span id="playerDuration" class="player-time">0:00</span>
+        <button class="player-btn player-loop" type="button" data-repeat="playlist">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h11v3l4-4-4-4v3H5v8h2V7zm10 10H6v-3l-4 4 4 4v-3h13v-8h-2v6z"/></svg>
+        </button>
+        <button class="player-btn player-loop" type="button" data-repeat="track">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h11v3l4-4-4-4v3H5v8h2V7zm10 10H6v-3l-4 4 4 4v-3h13v-8h-2v6zM11 10h1v5h1V9h-2z"/></svg>
+        </button>
         <button id="playerMute" class="player-btn" type="button" aria-label="Mute" title="Mute">
           <svg class="icon-volume" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z" fill="currentColor"/></svg>
           <svg class="icon-muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.7-2.7-1.2-1.2-2.7 2.7-2.7-2.7-1.2 1.2 2.7 2.7-2.7 2.7 1.2 1.2 2.7-2.7 2.7 2.7 1.2-1.2z" fill="currentColor"/></svg>
         </button>
         <input id="playerVolume" class="player-volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Volume" />
       </div>
+      </div>
 
       <section class="library-panel" aria-labelledby="libraryTitle">
-        <div class="library-header">
-          <div>
-            <span class="section-kicker">Local library</span>
-            <h2 id="libraryTitle">Music database</h2>
-          </div>
-          <div class="library-stats">
-            <span id="libraryCount">0 tracks</span>
-            <span id="historyCount">0 played</span>
-          </div>
-        </div>
-        <p id="libraryStatus" class="library-status">Load a song, folder, or playlist to start building your local library.</p>
-        <div class="library-tools">
-          <label class="file-input-btn" for="audioFile">
-            <input id="audioFile" type="file" accept="audio/*,.mp4,.wav,.aif,.aiff,.aifc,.pcm,.flac,.alac,.aac,.ogg" multiple />
-            <span>Choose audio</span>
-          </label>
-
-          <label class="file-input-btn library-input-btn" for="zipInput">
-            <input id="zipInput" type="file" accept=".zip,application/zip" multiple />
-            <span>Load ZIP</span>
-          </label>
-
-          <label class="file-input-btn library-input-btn" for="folderInput">
-            <input id="folderInput" type="file" accept="audio/*,.mp4,.wav,.aif,.aiff,.aifc,.pcm,.flac,.alac,.aac,.ogg" webkitdirectory directory multiple />
-            <span>Load folder</span>
-          </label>
-
-          <label class="file-input-btn library-input-btn" for="playlistInput">
-            <input id="playlistInput" type="file" accept=".m3u,.m3u8,text/plain" multiple />
-            <span>Load playlist</span>
-          </label>
-
-          <label class="pcm-setting" for="pcmSampleRate">
-            <span>Raw PCM rate</span>
-            <select id="pcmSampleRate">
-              <option value="44100">44.1 kHz</option>
-              <option value="48000">48 kHz</option>
-              <option value="96000">96 kHz</option>
-            </select>
-          </label>
-          <label class="pcm-setting" for="pcmChannels">
-            <span>Channels</span>
-            <select id="pcmChannels">
-              <option value="1">Mono</option>
-              <option value="2" selected>Stereo</option>
-            </select>
-          </label>
-          <label class="pcm-setting" for="pcmEncoding">
-            <span>PCM encoding</span>
-            <select id="pcmEncoding">
-              <option value="s16le">16-bit little-endian</option>
-              <option value="s16be">16-bit big-endian</option>
-              <option value="s24le">24-bit little-endian</option>
-              <option value="s24be">24-bit big-endian</option>
-              <option value="s32le">32-bit little-endian</option>
-              <option value="f32le">32-bit float little-endian</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="playlist-builder">
-          <div class="playlist-builder-header">
-            <div>
-              <span class="section-kicker">Playlist builder</span>
-              <h3>Create a playlist</h3>
+        <aside class="library-side">
+          <h2 id="libraryTitle">Your Library</h2>
+          <nav class="library-tabs" aria-label="Library sections">
+            <button class="library-tab" type="button" data-library-tab="home">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 3 10.5V21h6v-6h6v6h6V10.5z"/></svg>
+              <span>Home</span>
+            </button>
+            <button class="library-tab" type="button" data-library-tab="playlists">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h12v2H3zM3 11h12v2H3zM3 16h8v2H3zM17 11v6.2a2.5 2.5 0 1 0 2 2.4V13h3v-2z"/></svg>
+              <span>Playlists</span>
+            </button>
+            <button class="library-tab" type="button" data-library-tab="albums">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 14a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+              <span>Albums</span>
+            </button>
+            <button class="library-tab" type="button" data-library-tab="artists">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg>
+              <span>Artists</span>
+            </button>
+            <button class="library-tab" type="button" data-library-tab="songs">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 4v10.6A3.5 3.5 0 1 0 11 17.7V8h7V4z"/></svg>
+              <span>Songs</span>
+            </button>
+          </nav>
+          <div class="library-side-playlists">
+            <div class="library-side-heading">
+              <span>Playlists</span>
+              <button id="newPlaylistButton" class="round-button" type="button" aria-label="New playlist" title="New playlist">+</button>
             </div>
-            <button id="playlistModeButton" class="ghost-btn" type="button">Create a Playlist</button>
+            <div id="sidePlaylists"></div>
           </div>
-          <div id="playlistCreationForm" class="playlist-creation-form" hidden>
-            <div class="playlist-create-row">
-              <input id="playlistNameInput" class="playlist-name-input" type="text" placeholder="Playlist name" maxlength="80" />
-              <button id="createPlaylistButton" class="primary-btn" type="button">Create from selected</button>
-              <button id="cancelPlaylistButton" class="ghost-btn" type="button">Cancel</button>
-              <span id="selectedTrackCount" class="selected-track-count">0 selected</span>
-            </div>
-          </div>
-          <div id="playlistList" class="playlist-list" aria-label="Saved playlists"></div>
-        </div>
+        </aside>
 
-        <div id="libraryFolders" class="library-folders" aria-label="Loaded folders"></div>
-        <div class="library-table-wrap">
-          <table class="library-table">
-            <thead>
-              <tr>
-                <th>Order</th>
-                <th class="playlist-selection-column">Select</th>
-                <th>Artist</th>
-                <th>Album / Folder</th>
-                <th>Song</th>
-                <th>File</th>
-                <th>Played</th>
-                <th>Play</th>
-              </tr>
-            </thead>
-            <tbody id="libraryBody"></tbody>
-          </table>
+        <div class="library-main">
+          <div class="library-bar">
+            <label class="library-search" for="librarySearch">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 1 0 4.3 12.5l5 5 1.4-1.4-5-5A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>
+              <input id="librarySearch" type="search" placeholder="Songs, albums or artists" aria-label="Search the library" autocomplete="off" />
+            </label>
+            <button id="addMusicButton" class="primary-btn library-add" type="button">Add music</button>
+          </div>
+          <p id="libraryStatus" class="library-status" role="status"></p>
+          <div id="libraryContent" class="library-content"></div>
+        </div>
+      </section>
+
+      <section class="youtube-panel" aria-label="YouTube">
+        <form id="youtubeForm" class="youtube-bar">
+          <button id="youtubeBack" class="ghost-btn icon-button" type="button" aria-label="Back" title="Back">&#8592;</button>
+          <input id="youtubeInput" type="text" placeholder="Search YouTube or paste a link" aria-label="Search YouTube or paste a link" autocomplete="off" />
+          <button class="ghost-btn" type="submit">Go</button>
+          <button id="youtubeDownload" class="primary-btn" type="button" disabled>Download audio</button>
+        </form>
+        <p id="youtubeStatus" class="library-status" role="status"></p>
+        <div id="youtubeStage" class="youtube-stage">
+          <p id="youtubePlaceholder">Opening YouTube&hellip;</p>
         </div>
       </section>
 
@@ -271,6 +254,25 @@
               <input id="bandCountInput" type="range" min="1" max="10" step="1" value="1" />
             </label>
           </div>
+        </div>
+
+        <div class="settings-card" aria-labelledby="downloadsTitle">
+          <div class="settings-card-header">
+            <div>
+              <h3 id="downloadsTitle">Downloads folder</h3>
+              <p id="downloadsHint" class="settings-hint"></p>
+            </div>
+          </div>
+          <dl class="downloads-facts">
+            <div><dt>Folder</dt><dd id="downloadsFolder">Not chosen</dd></div>
+            <div><dt>Downloader</dt><dd id="downloadsTool">Not found</dd></div>
+          </dl>
+          <div class="downloads-actions">
+            <button id="downloadsPickFolder" class="primary-btn" type="button">Choose folder</button>
+            <button id="downloadsPickTool" class="ghost-btn" type="button" hidden>Choose yt-dlp</button>
+            <button id="downloadsSync" class="ghost-btn" type="button">Check for new songs</button>
+          </div>
+          <p id="downloadsStatus" class="library-status" role="status"></p>
         </div>
 
         <div class="settings-card" aria-labelledby="lightsTitle">
@@ -354,8 +356,84 @@
       </section>
     </div>
 
+    <dialog id="importDialog" class="app-dialog" aria-labelledby="importTitle">
+      <form method="dialog" class="app-dialog-header">
+        <h2 id="importTitle">Add music</h2>
+        <button class="round-button" type="submit" aria-label="Close">&times;</button>
+      </form>
+      <div class="import-actions">
+          <label class="file-input-btn" for="audioFile">
+            <input id="audioFile" type="file" accept="audio/*,.mp4,.wav,.aif,.aiff,.aifc,.pcm,.flac,.alac,.aac,.ogg,.opus" multiple />
+            <span>Choose audio</span>
+          </label>
+
+          <label class="file-input-btn library-input-btn" for="zipInput">
+            <input id="zipInput" type="file" accept=".zip,application/zip" multiple />
+            <span>Load ZIP</span>
+          </label>
+
+          <label class="file-input-btn library-input-btn" for="folderInput">
+            <input id="folderInput" type="file" accept="audio/*,.mp4,.wav,.aif,.aiff,.aifc,.pcm,.flac,.alac,.aac,.ogg,.opus" webkitdirectory directory multiple />
+            <span>Load folder</span>
+          </label>
+
+          <label class="file-input-btn library-input-btn" for="playlistInput">
+            <input id="playlistInput" type="file" accept=".m3u,.m3u8,text/plain" multiple />
+            <span>Load playlist</span>
+          </label>
+      </div>
+      <details class="import-advanced">
+        <summary>Raw PCM options</summary>
+        <div class="import-pcm">
+          <label class="pcm-setting" for="pcmSampleRate">
+            <span>Raw PCM rate</span>
+            <select id="pcmSampleRate">
+              <option value="44100">44.1 kHz</option>
+              <option value="48000">48 kHz</option>
+              <option value="96000">96 kHz</option>
+            </select>
+          </label>
+          <label class="pcm-setting" for="pcmChannels">
+            <span>Channels</span>
+            <select id="pcmChannels">
+              <option value="1">Mono</option>
+              <option value="2" selected>Stereo</option>
+            </select>
+          </label>
+          <label class="pcm-setting" for="pcmEncoding">
+            <span>PCM encoding</span>
+            <select id="pcmEncoding">
+              <option value="s16le">16-bit little-endian</option>
+              <option value="s16be">16-bit big-endian</option>
+              <option value="s24le">24-bit little-endian</option>
+              <option value="s24be">24-bit big-endian</option>
+              <option value="s32le">32-bit little-endian</option>
+              <option value="f32le">32-bit float little-endian</option>
+            </select>
+          </label>
+        </div>
+      </details>
+    </dialog>
+
+    <dialog id="formDialog" class="app-dialog" aria-labelledby="formDialogTitle">
+      <form id="formDialogForm" method="dialog">
+        <h2 id="formDialogTitle"></h2>
+        <div id="formDialogBody" class="app-dialog-body"></div>
+        <div class="app-dialog-actions">
+          <button class="ghost-btn" type="submit" value="cancel" formnovalidate>Cancel</button>
+          <button id="formDialogConfirm" class="primary-btn" type="submit" value="confirm">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="trackMenu" class="track-menu" role="menu" hidden></div>
+
     <script src="./vendor/jszip.min.js"></script>
     <script id="ffmpegScript" src="./vendor/ffmpeg.js" data-vendor-base="./vendor/"></script>
+    <script src="./metadata.js"></script>
     <script src="./app.js"></script>
+    <script src="./library.js"></script>
+    <script src="./youtube.js"></script>
+    <script src="./downloads.js"></script>
   </body>
 </html>
